@@ -48,3 +48,747 @@ On Fri, Nov 6, 2026, at 5:08 PM, Heather Turner wrote:
 > https://stat.ethz.ch/mailman/listinfo/r-devel
 
 
+From d@v|@ @end|ng |rom po@|t@co  Wed Dec  9 14:53:45 2026
+From: d@v|@ @end|ng |rom po@|t@co (Davis Vaughan)
+Date: Wed, 9 Dec 2026 08:53:45 -0500
+Subject: [Rd] The case for Rd '\arguments' without '\usage'
+Message-ID: <CABzLhzwow4i=ND943EAqc8zOv03p+EAzzE8UhAJsHrSYizDSKQ@mail.gmail.com>
+
+Hi all,
+
+I recently tried to send in a patch release of vctrs and was blocked by
+this new NOTE:
+
+```
+Check: Rd contents, Result: NOTE
+  Rd files without \usage:
+    'name_spec.Rd'
+  \arguments should not be documented without \usage.
+```
+
+That seems to come from `_R_CHECK_RD_CONTENTS_USAGE_` here:
+https://github.com/wch/r-source/blob/2cd670ed3d0581179cc5b02558750188b2e9ad68/src/library/tools/R/QC.R#L9562-L9563
+
+Here is the vctrs documentation page in question:
+https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/names.R#L621
+
+In the tidyverse, we often have help pages that document a concept ("name
+specification" in this case) exactly once, alongside the argument the
+concept goes with, like `name_spec` here. We then inherit the parameter
+documentation across all functions that use that argument, like:
+
+-
+https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/c.R#L28
+-
+https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/list-combine.R#L13
+
+This has been extremely useful for us, and we do it in quite a few places
+across the r-lib and tidyverse packages. Two widespread ones are
+`rlang::args_error_context` and `rlang::args_dots_empty`:
+
+- 38 uses
+https://github.com/search?q=org%3Ar-lib+%22inheritParams+rlang%3A%3Aargs_error_context%22&type=code
+- 78 uses
+https://github.com/search?q=org%3Ar-lib+%22inheritParams+rlang%3A%3Aargs_dots_empty%22&type=code
+
+And here are the original docs for those:
+- args_error_context:
+https://github.com/r-lib/rlang/blob/b4a2a057ea67613cc13cdbaed9eb0c421400e96a/R/cnd-abort.R#L1076-L1109
+- args_dots_empty:
+https://github.com/r-lib/rlang/blob/b4a2a057ea67613cc13cdbaed9eb0c421400e96a/R/dots-ellipsis.R#L280-L288
+
+Due to the widespread usefulness of this pattern, I'd like to ask that
+`_R_CHECK_RD_CONTENTS_USAGE_`
+not be enforced as is.
+
+Hopefully I've made a compelling argument!
+
+Thanks,
+Davis Vaughan
+
+	[[alternative HTML version deleted]]
+
+
+From @|mon@urb@nek @end|ng |rom R-project@org  Wed Dec  9 16:53:32 2026
+From: @|mon@urb@nek @end|ng |rom R-project@org (Simon Urbanek)
+Date: Wed, 09 Dec 2026 16:53:32 +0100
+Subject: [Rd] The case for Rd '\arguments' without '\usage'
+In-Reply-To: <CABzLhzwow4i=ND943EAqc8zOv03p+EAzzE8UhAJsHrSYizDSKQ@mail.gmail.com>
+References: <CABzLhzwow4i=ND943EAqc8zOv03p+EAzzE8UhAJsHrSYizDSKQ@mail.gmail.com>
+Message-ID: <b1499335-340f-4f85-9e4d-960f4f3d4913@R-project.org>
+
+Davis,
+
+I'm not sure I follow - the NOTE is certainly valid as you are 
+describing an argument of vec_c outside of its man page, which is 
+clearly incorrect. You can only use \arguments for  in the vec_c man 
+page since that is where the argument is defined, it makes no sense 
+otherwise. If you want to explain the concept you can simply use user 
+defined section or any of other standard section type if you so desire 
+and refer to it from the argument documentation.
+
+Cheers,
+Simon
+
+
+On 9 Dec 2026, at 14:53, Davis Vaughan via R-devel 
+<r-devel at r-project.org> wrote:
+> Hi all,
+> 
+> I recently tried to send in a patch release of vctrs and was blocked 
+> by
+> this new NOTE:
+> 
+> ```
+> Check: Rd contents, Result: NOTE
+>   Rd files without \usage:
+>     'name_spec.Rd'
+>   \arguments should not be documented without \usage.
+> ```
+> 
+> That seems to come from `_R_CHECK_RD_CONTENTS_USAGE_` here:
+> https://github.com/wch/r-source/blob/2cd670ed3d0581179cc5b02558750188b2e9ad68/src/library/tools/R/QC.R#L9562-L9563
+> 
+> Here is the vctrs documentation page in question:
+> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/names.R#L621
+> 
+> In the tidyverse, we often have help pages that document a concept 
+> ("name
+> specification" in this case) exactly once, alongside the argument the
+> concept goes with, like `name_spec` here. We then inherit the 
+> parameter
+> documentation across all functions that use that argument, like:
+> 
+> -
+> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/c.R#L28
+> -
+> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/list-combine.R#L13
+> 
+> This has been extremely useful for us, and we do it in quite a few 
+> places
+> across the r-lib and tidyverse packages. Two widespread ones are
+> `rlang::args_error_context` and `rlang::args_dots_empty`:
+> 
+> - 38 uses
+> https://github.com/search?q=org%3Ar-lib+%22inheritParams+rlang%3A%3Aargs_error_context%22&type=code
+> - 78 uses
+> https://github.com/search?q=org%3Ar-lib+%22inheritParams+rlang%3A%3Aargs_dots_empty%22&type=code
+> 
+> And here are the original docs for those:
+> - args_error_context:
+> https://github.com/r-lib/rlang/blob/b4a2a057ea67613cc13cdbaed9eb0c421400e96a/R/cnd-abort.R#L1076-L1109
+> - args_dots_empty:
+> https://github.com/r-lib/rlang/blob/b4a2a057ea67613cc13cdbaed9eb0c421400e96a/R/dots-ellipsis.R#L280-L288
+> 
+> Due to the widespread usefulness of this pattern, I'd like to ask that
+> `_R_CHECK_RD_CONTENTS_USAGE_`
+> not be enforced as is.
+> 
+> Hopefully I've made a compelling argument!
+> 
+> Thanks,
+> Davis Vaughan
+> 
+> 	[[alternative HTML version deleted]]
+> 
+> ______________________________________________
+> R-devel at r-project.org mailing list
+> https://stat.ethz.ch/mailman/listinfo/r-devel
+
+
+From d@v|@ @end|ng |rom po@|t@co  Wed Dec  9 17:19:43 2026
+From: d@v|@ @end|ng |rom po@|t@co (Davis Vaughan)
+Date: Wed, 9 Dec 2026 11:19:43 -0500
+Subject: [Rd] The case for Rd '\arguments' without '\usage'
+In-Reply-To: <b1499335-340f-4f85-9e4d-960f4f3d4913@R-project.org>
+References: <CABzLhzwow4i=ND943EAqc8zOv03p+EAzzE8UhAJsHrSYizDSKQ@mail.gmail.com>
+ <b1499335-340f-4f85-9e4d-960f4f3d4913@R-project.org>
+Message-ID: <CABzLhzwWjpDNBTs1PsrhK0ZKK=KVDgJ5rYfBpKedJANb+8cwGQ@mail.gmail.com>
+
+Simon,
+
+"describing an argument of vec_c outside of its man page, which is clearly
+incorrect."
+
+I disagree. We are describing the concept of name specification on this
+page, which has a standard argument called `name_spec` that we consistently
+use:
+https://vctrs.r-lib.org/reference/name_spec.html
+
+That argument / concept is not tied to any particular function.
+
+The `name_spec` argument is then used in many vctrs functions:
+- `vec_c`: https://vctrs.r-lib.org/reference/vec_c.html
+- `list_combine`: https://vctrs.r-lib.org/reference/list_combine.html
+- `vec_interleave`: https://vctrs.r-lib.org/reference/vec_interleave.html
+- `vec_rbind`: https://vctrs.r-lib.org/reference/vec_bind.html
+- the list goes on
+
+Each of these individual functions inherits `name_spec` argument
+documentation from the one source of truth - the name specification page.
+
+It would be strange to document `name_spec` in, say, `vec_c()`'s
+documentation, and then inherit the `vec_c` parameter docs in
+`list_combine`, `vec_interleave`, etc. Again, `name_spec`'s source of truth
+shouldn't be `vec_c` or any other function, it should be the name
+specification concept page.
+
+-Davis
+
+On Wed, Dec 9, 2026 at 10:53?AM Simon Urbanek <simon.urbanek at r-project.org>
+wrote:
+
+> Davis,
+>
+> I'm not sure I follow - the NOTE is certainly valid as you are
+> describing an argument of vec_c outside of its man page, which is
+> clearly incorrect. You can only use \arguments for  in the vec_c man
+> page since that is where the argument is defined, it makes no sense
+> otherwise. If you want to explain the concept you can simply use user
+> defined section or any of other standard section type if you so desire
+> and refer to it from the argument documentation.
+>
+> Cheers,
+> Simon
+>
+>
+> On 9 Dec 2026, at 14:53, Davis Vaughan via R-devel
+> <r-devel at r-project.org> wrote:
+> > Hi all,
+> >
+> > I recently tried to send in a patch release of vctrs and was blocked
+> > by
+> > this new NOTE:
+> >
+> > ```
+> > Check: Rd contents, Result: NOTE
+> >   Rd files without \usage:
+> >     'name_spec.Rd'
+> >   \arguments should not be documented without \usage.
+> > ```
+> >
+> > That seems to come from `_R_CHECK_RD_CONTENTS_USAGE_` here:
+> >
+> https://github.com/wch/r-source/blob/2cd670ed3d0581179cc5b02558750188b2e9ad68/src/library/tools/R/QC.R#L9562-L9563
+> >
+> > Here is the vctrs documentation page in question:
+> >
+> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/names.R#L621
+> >
+> > In the tidyverse, we often have help pages that document a concept
+> > ("name
+> > specification" in this case) exactly once, alongside the argument the
+> > concept goes with, like `name_spec` here. We then inherit the
+> > parameter
+> > documentation across all functions that use that argument, like:
+> >
+> > -
+> >
+> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/c.R#L28
+> > -
+> >
+> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/list-combine.R#L13
+> >
+> > This has been extremely useful for us, and we do it in quite a few
+> > places
+> > across the r-lib and tidyverse packages. Two widespread ones are
+> > `rlang::args_error_context` and `rlang::args_dots_empty`:
+> >
+> > - 38 uses
+> >
+> https://github.com/search?q=org%3Ar-lib+%22inheritParams+rlang%3A%3Aargs_error_context%22&type=code
+> > - 78 uses
+> >
+> https://github.com/search?q=org%3Ar-lib+%22inheritParams+rlang%3A%3Aargs_dots_empty%22&type=code
+> >
+> > And here are the original docs for those:
+> > - args_error_context:
+> >
+> https://github.com/r-lib/rlang/blob/b4a2a057ea67613cc13cdbaed9eb0c421400e96a/R/cnd-abort.R#L1076-L1109
+> > - args_dots_empty:
+> >
+> https://github.com/r-lib/rlang/blob/b4a2a057ea67613cc13cdbaed9eb0c421400e96a/R/dots-ellipsis.R#L280-L288
+> >
+> > Due to the widespread usefulness of this pattern, I'd like to ask that
+> > `_R_CHECK_RD_CONTENTS_USAGE_`
+> > not be enforced as is.
+> >
+> > Hopefully I've made a compelling argument!
+> >
+> > Thanks,
+> > Davis Vaughan
+> >
+> >       [[alternative HTML version deleted]]
+> >
+> > ______________________________________________
+> > R-devel at r-project.org mailing list
+> > https://stat.ethz.ch/mailman/listinfo/r-devel
+>
+
+	[[alternative HTML version deleted]]
+
+
+From murdoch@dunc@n @end|ng |rom gm@||@com  Wed Dec  9 19:31:59 2026
+From: murdoch@dunc@n @end|ng |rom gm@||@com (Duncan Murdoch)
+Date: Wed, 9 Dec 2026 13:31:59 -0500
+Subject: [Rd] The case for Rd '\arguments' without '\usage'
+In-Reply-To: <CABzLhzwWjpDNBTs1PsrhK0ZKK=KVDgJ5rYfBpKedJANb+8cwGQ@mail.gmail.com>
+References: <CABzLhzwow4i=ND943EAqc8zOv03p+EAzzE8UhAJsHrSYizDSKQ@mail.gmail.com>
+ <b1499335-340f-4f85-9e4d-960f4f3d4913@R-project.org>
+ <CABzLhzwWjpDNBTs1PsrhK0ZKK=KVDgJ5rYfBpKedJANb+8cwGQ@mail.gmail.com>
+Message-ID: <68ac937b-bb4a-45a9-83f3-9d93cbecca91@gmail.com>
+
+I think this is a Roxygen issue, not an Rd issue.  The Rd pages have 
+copies of the argument documentation, put there by Roxygen.  The Rd 
+format itself has no concept of including content from elsewhere, that's 
+a Roxygen feature.
+
+Roxygen could be modified to produce a user-defined section as Simon 
+suggested when it saw \arguments in something without \usage.
+
+On the other hand, fixing this in R could let some unintentional errors 
+slip through, e.g. a page documenting a function but with no \usage 
+section (because of user error).
+
+Duncan Murdoch
+
+On 2026-12-09 11:19 a.m., Davis Vaughan via R-devel wrote:
+> Simon,
+> 
+> "describing an argument of vec_c outside of its man page, which is clearly
+> incorrect."
+> 
+> I disagree. We are describing the concept of name specification on this
+> page, which has a standard argument called `name_spec` that we consistently
+> use:
+> https://vctrs.r-lib.org/reference/name_spec.html
+> 
+> That argument / concept is not tied to any particular function.
+> 
+> The `name_spec` argument is then used in many vctrs functions:
+> - `vec_c`: https://vctrs.r-lib.org/reference/vec_c.html
+> - `list_combine`: https://vctrs.r-lib.org/reference/list_combine.html
+> - `vec_interleave`: https://vctrs.r-lib.org/reference/vec_interleave.html
+> - `vec_rbind`: https://vctrs.r-lib.org/reference/vec_bind.html
+> - the list goes on
+> 
+> Each of these individual functions inherits `name_spec` argument
+> documentation from the one source of truth - the name specification page.
+> 
+> It would be strange to document `name_spec` in, say, `vec_c()`'s
+> documentation, and then inherit the `vec_c` parameter docs in
+> `list_combine`, `vec_interleave`, etc. Again, `name_spec`'s source of truth
+> shouldn't be `vec_c` or any other function, it should be the name
+> specification concept page.
+> 
+> -Davis
+> 
+> On Wed, Dec 9, 2026 at 10:53?AM Simon Urbanek <simon.urbanek at r-project.org>
+> wrote:
+> 
+>> Davis,
+>>
+>> I'm not sure I follow - the NOTE is certainly valid as you are
+>> describing an argument of vec_c outside of its man page, which is
+>> clearly incorrect. You can only use \arguments for  in the vec_c man
+>> page since that is where the argument is defined, it makes no sense
+>> otherwise. If you want to explain the concept you can simply use user
+>> defined section or any of other standard section type if you so desire
+>> and refer to it from the argument documentation.
+>>
+>> Cheers,
+>> Simon
+>>
+>>
+>> On 9 Dec 2026, at 14:53, Davis Vaughan via R-devel
+>> <r-devel at r-project.org> wrote:
+>>> Hi all,
+>>>
+>>> I recently tried to send in a patch release of vctrs and was blocked
+>>> by
+>>> this new NOTE:
+>>>
+>>> ```
+>>> Check: Rd contents, Result: NOTE
+>>>    Rd files without \usage:
+>>>      'name_spec.Rd'
+>>>    \arguments should not be documented without \usage.
+>>> ```
+>>>
+>>> That seems to come from `_R_CHECK_RD_CONTENTS_USAGE_` here:
+>>>
+>> https://github.com/wch/r-source/blob/2cd670ed3d0581179cc5b02558750188b2e9ad68/src/library/tools/R/QC.R#L9562-L9563
+>>>
+>>> Here is the vctrs documentation page in question:
+>>>
+>> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/names.R#L621
+>>>
+>>> In the tidyverse, we often have help pages that document a concept
+>>> ("name
+>>> specification" in this case) exactly once, alongside the argument the
+>>> concept goes with, like `name_spec` here. We then inherit the
+>>> parameter
+>>> documentation across all functions that use that argument, like:
+>>>
+>>> -
+>>>
+>> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/c.R#L28
+>>> -
+>>>
+>> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/list-combine.R#L13
+>>>
+>>> This has been extremely useful for us, and we do it in quite a few
+>>> places
+>>> across the r-lib and tidyverse packages. Two widespread ones are
+>>> `rlang::args_error_context` and `rlang::args_dots_empty`:
+>>>
+>>> - 38 uses
+>>>
+>> https://github.com/search?q=org%3Ar-lib+%22inheritParams+rlang%3A%3Aargs_error_context%22&type=code
+>>> - 78 uses
+>>>
+>> https://github.com/search?q=org%3Ar-lib+%22inheritParams+rlang%3A%3Aargs_dots_empty%22&type=code
+>>>
+>>> And here are the original docs for those:
+>>> - args_error_context:
+>>>
+>> https://github.com/r-lib/rlang/blob/b4a2a057ea67613cc13cdbaed9eb0c421400e96a/R/cnd-abort.R#L1076-L1109
+>>> - args_dots_empty:
+>>>
+>> https://github.com/r-lib/rlang/blob/b4a2a057ea67613cc13cdbaed9eb0c421400e96a/R/dots-ellipsis.R#L280-L288
+>>>
+>>> Due to the widespread usefulness of this pattern, I'd like to ask that
+>>> `_R_CHECK_RD_CONTENTS_USAGE_`
+>>> not be enforced as is.
+>>>
+>>> Hopefully I've made a compelling argument!
+>>>
+>>> Thanks,
+>>> Davis Vaughan
+>>>
+>>>        [[alternative HTML version deleted]]
+>>>
+>>> ______________________________________________
+>>> R-devel at r-project.org mailing list
+>>> https://stat.ethz.ch/mailman/listinfo/r-devel
+>>
+> 
+> 	[[alternative HTML version deleted]]
+> 
+> ______________________________________________
+> R-devel at r-project.org mailing list
+> https://stat.ethz.ch/mailman/listinfo/r-devel
+
+
+From ||u|@@rev|||@ @end|ng |rom gm@||@com  Wed Dec  9 21:16:10 2026
+From: ||u|@@rev|||@ @end|ng |rom gm@||@com (=?UTF-8?Q?Llu=C3=ADs_Revilla?=)
+Date: Wed, 9 Dec 2026 21:16:10 +0100
+Subject: [Rd] The case for Rd '\arguments' without '\usage'
+In-Reply-To: <68ac937b-bb4a-45a9-83f3-9d93cbecca91@gmail.com>
+References: <CABzLhzwow4i=ND943EAqc8zOv03p+EAzzE8UhAJsHrSYizDSKQ@mail.gmail.com>
+ <b1499335-340f-4f85-9e4d-960f4f3d4913@R-project.org>
+ <CABzLhzwWjpDNBTs1PsrhK0ZKK=KVDgJ5rYfBpKedJANb+8cwGQ@mail.gmail.com>
+ <68ac937b-bb4a-45a9-83f3-9d93cbecca91@gmail.com>
+Message-ID: <CAN+W6_uooBLXaT3BHDjZibD4PHyi_sBahbmHTH9Zm1MN0hPfZA@mail.gmail.com>
+
+Hi all,
+
+While I agree that reusing documentation is a roxygen2 feature this doesn't
+contradict the petition and doesn't go against other documented practices
+and recommendations.
+Reusing documentation can be good and it helps avoiding not updating all
+places where a section is re-used, and not just the \arguments.
+I also have found these pages useful to have some flexibility for internal
+documentation pages, where I want to document the arguments but I don't
+need examples or a usage section.
+
+The `_R_CHECK_RD_CONTENTS_USAGE_` variable is described on R Internals [1]:
+
+> If true, report Rd files documenting \arguments without \usage.
+
+However, section 1.3.1 of Writing R extensions on point 14 of "Checking
+packages" mentions \arguments as being checked **when \usage is present**
+[2]:
+
+> It is checked whether all function arguments given in \usage sections of
+Rd files are documented in the corresponding \arguments section.
+
+In this specific case, the name_spec.Rd doesn't have a \usage section. So
+according to WRE it shouldn't be checked to see if it should have an \usage
+section.
+
+There seems to be a mismatch in how R is checking packages and how it is
+documented that package maintainers should write them.
+It is also worth mentioning that datasets are explicitly mentioned as not
+requiring \arguments or \usage, so there is already some precedent of R
+documentation pages without these sections.
+
+Best wishes,
+
+Llu?s
+
+References:
+[1]:
+https://cran.r-project.org/doc/manuals/r-devel/R-ints.html#index-_005fR_005fCHECK_005fRD_005fCONTENTS_005fUSAGE_005f
+[2]:
+https://cran.r-project.org/doc/manuals/r-devel/R-exts.html#Checking-packages-1
+[3]: https://cran.r-project.org/doc/manuals/r-devel/R-exts.html#Rd-format-1
+
+PS: Reading the R source code it seems like missing usage sections are also
+checked when `_R_CHECK_RD_CONTENTS_USAGE_` is true with
+`.fmt_missing("value")`, this is not documented on R internals or WRE.
+
+
+Missatge de Duncan Murdoch <murdoch.duncan at gmail.com> del dia dc., 9 de
+des. 2026 a les 19:34:
+
+> I think this is a Roxygen issue, not an Rd issue.  The Rd pages have
+> copies of the argument documentation, put there by Roxygen.  The Rd
+> format itself has no concept of including content from elsewhere, that's
+> a Roxygen feature.
+>
+> Roxygen could be modified to produce a user-defined section as Simon
+> suggested when it saw \arguments in something without \usage.
+>
+> On the other hand, fixing this in R could let some unintentional errors
+> slip through, e.g. a page documenting a function but with no \usage
+> section (because of user error).
+>
+> Duncan Murdoch
+>
+> On 2026-12-09 11:19 a.m., Davis Vaughan via R-devel wrote:
+> > Simon,
+> >
+> > "describing an argument of vec_c outside of its man page, which is
+> clearly
+> > incorrect."
+> >
+> > I disagree. We are describing the concept of name specification on this
+> > page, which has a standard argument called `name_spec` that we
+> consistently
+> > use:
+> > https://vctrs.r-lib.org/reference/name_spec.html
+> >
+> > That argument / concept is not tied to any particular function.
+> >
+> > The `name_spec` argument is then used in many vctrs functions:
+> > - `vec_c`: https://vctrs.r-lib.org/reference/vec_c.html
+> > - `list_combine`: https://vctrs.r-lib.org/reference/list_combine.html
+> > - `vec_interleave`:
+> https://vctrs.r-lib.org/reference/vec_interleave.html
+> > - `vec_rbind`: https://vctrs.r-lib.org/reference/vec_bind.html
+> > - the list goes on
+> >
+> > Each of these individual functions inherits `name_spec` argument
+> > documentation from the one source of truth - the name specification page.
+> >
+> > It would be strange to document `name_spec` in, say, `vec_c()`'s
+> > documentation, and then inherit the `vec_c` parameter docs in
+> > `list_combine`, `vec_interleave`, etc. Again, `name_spec`'s source of
+> truth
+> > shouldn't be `vec_c` or any other function, it should be the name
+> > specification concept page.
+> >
+> > -Davis
+> >
+> > On Wed, Dec 9, 2026 at 10:53?AM Simon Urbanek <
+> simon.urbanek at r-project.org>
+> > wrote:
+> >
+> >> Davis,
+> >>
+> >> I'm not sure I follow - the NOTE is certainly valid as you are
+> >> describing an argument of vec_c outside of its man page, which is
+> >> clearly incorrect. You can only use \arguments for  in the vec_c man
+> >> page since that is where the argument is defined, it makes no sense
+> >> otherwise. If you want to explain the concept you can simply use user
+> >> defined section or any of other standard section type if you so desire
+> >> and refer to it from the argument documentation.
+> >>
+> >> Cheers,
+> >> Simon
+> >>
+> >>
+> >> On 9 Dec 2026, at 14:53, Davis Vaughan via R-devel
+> >> <r-devel at r-project.org> wrote:
+> >>> Hi all,
+> >>>
+> >>> I recently tried to send in a patch release of vctrs and was blocked
+> >>> by
+> >>> this new NOTE:
+> >>>
+> >>> ```
+> >>> Check: Rd contents, Result: NOTE
+> >>>    Rd files without \usage:
+> >>>      'name_spec.Rd'
+> >>>    \arguments should not be documented without \usage.
+> >>> ```
+> >>>
+> >>> That seems to come from `_R_CHECK_RD_CONTENTS_USAGE_` here:
+> >>>
+> >>
+> https://github.com/wch/r-source/blob/2cd670ed3d0581179cc5b02558750188b2e9ad68/src/library/tools/R/QC.R#L9562-L9563
+> >>>
+> >>> Here is the vctrs documentation page in question:
+> >>>
+> >>
+> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/names.R#L621
+> >>>
+> >>> In the tidyverse, we often have help pages that document a concept
+> >>> ("name
+> >>> specification" in this case) exactly once, alongside the argument the
+> >>> concept goes with, like `name_spec` here. We then inherit the
+> >>> parameter
+> >>> documentation across all functions that use that argument, like:
+> >>>
+> >>> -
+> >>>
+> >>
+> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/c.R#L28
+> >>> -
+> >>>
+> >>
+> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/list-combine.R#L13
+> >>>
+> >>> This has been extremely useful for us, and we do it in quite a few
+> >>> places
+> >>> across the r-lib and tidyverse packages. Two widespread ones are
+> >>> `rlang::args_error_context` and `rlang::args_dots_empty`:
+> >>>
+> >>> - 38 uses
+> >>>
+> >>
+> https://github.com/search?q=org%3Ar-lib+%22inheritParams+rlang%3A%3Aargs_error_context%22&type=code
+> >>> - 78 uses
+> >>>
+> >>
+> https://github.com/search?q=org%3Ar-lib+%22inheritParams+rlang%3A%3Aargs_dots_empty%22&type=code
+> >>>
+> >>> And here are the original docs for those:
+> >>> - args_error_context:
+> >>>
+> >>
+> https://github.com/r-lib/rlang/blob/b4a2a057ea67613cc13cdbaed9eb0c421400e96a/R/cnd-abort.R#L1076-L1109
+> >>> - args_dots_empty:
+> >>>
+> >>
+> https://github.com/r-lib/rlang/blob/b4a2a057ea67613cc13cdbaed9eb0c421400e96a/R/dots-ellipsis.R#L280-L288
+> >>>
+> >>> Due to the widespread usefulness of this pattern, I'd like to ask that
+> >>> `_R_CHECK_RD_CONTENTS_USAGE_`
+> >>> not be enforced as is.
+> >>>
+> >>> Hopefully I've made a compelling argument!
+> >>>
+> >>> Thanks,
+> >>> Davis Vaughan
+> >>>
+> >>>        [[alternative HTML version deleted]]
+> >>>
+> >>> ______________________________________________
+> >>> R-devel at r-project.org mailing list
+> >>> https://stat.ethz.ch/mailman/listinfo/r-devel
+> >>
+> >
+> >       [[alternative HTML version deleted]]
+> >
+> > ______________________________________________
+> > R-devel at r-project.org mailing list
+> > https://stat.ethz.ch/mailman/listinfo/r-devel
+>
+> ______________________________________________
+> R-devel at r-project.org mailing list
+> https://stat.ethz.ch/mailman/listinfo/r-devel
+>
+
+	[[alternative HTML version deleted]]
+
+
+From @eb@meyer @end|ng |rom |@u@de  Wed Dec  9 23:53:07 2026
+From: @eb@meyer @end|ng |rom |@u@de (Sebastian Meyer)
+Date: Wed, 9 Dec 2026 23:53:07 +0100
+Subject: [Rd] The case for Rd '\arguments' without '\usage'
+In-Reply-To: <CABzLhzwow4i=ND943EAqc8zOv03p+EAzzE8UhAJsHrSYizDSKQ@mail.gmail.com>
+References: <CABzLhzwow4i=ND943EAqc8zOv03p+EAzzE8UhAJsHrSYizDSKQ@mail.gmail.com>
+Message-ID: <0bfc08ef-d4c8-4492-8913-d6e17c163cc7@fau.de>
+
+Am 09.12.26 um 14:53 schrieb Davis Vaughan via R-devel:
+> Here is the vctrs documentation page in question:
+> https://github.com/r-lib/vctrs/blob/dc8341f353abdb748a85e98f8a680fe8f0d8056e/R/names.R#L621
+
+I think it helps to look at the actual help page, for example as 
+currently rendered in HTML at 
+<https://cloud.r-project.org/web/packages/vctrs/refman/vctrs.html#name_spec>. 
+It shows the standard Arguments section with arguments `name_spec` and 
+`.name_spec` but there is no Usage documenting a corresponding function, 
+so I think the finding is correct. (BTW, "See the name specification 
+topic" in the argument description is strange as it links to the same 
+help page.)
+
+> In the tidyverse, we often have help pages that document a concept ("name
+> specification" in this case) exactly once, alongside the argument the
+> concept goes with, like `name_spec` here.
+
+This seems to stretch the Rd format to implement a template for 
+roxygenizing. \arguments is a predefined Rd section that is intended to 
+document the arguments declared in \usage. Several QC tools check that 
+these sections are consistent and also consistent with the code. Indeed, 
+the motivation for adding this check was that hundreds of packages on 
+CRAN forgot to document (or failed to generate) the Usage of functions 
+or methods and only showed \arguments. These could not be checked 
+against the code as the corresponding function was unknown.
+
+	Sebastian Meyer
+
+
+From @eb@meyer @end|ng |rom |@u@de  Thu Dec 10 01:14:30 2026
+From: @eb@meyer @end|ng |rom |@u@de (Sebastian Meyer)
+Date: Thu, 10 Dec 2026 01:14:30 +0100
+Subject: [Rd] The case for Rd '\arguments' without '\usage'
+In-Reply-To: <CAN+W6_uooBLXaT3BHDjZibD4PHyi_sBahbmHTH9Zm1MN0hPfZA@mail.gmail.com>
+References: <CABzLhzwow4i=ND943EAqc8zOv03p+EAzzE8UhAJsHrSYizDSKQ@mail.gmail.com>
+ <b1499335-340f-4f85-9e4d-960f4f3d4913@R-project.org>
+ <CABzLhzwWjpDNBTs1PsrhK0ZKK=KVDgJ5rYfBpKedJANb+8cwGQ@mail.gmail.com>
+ <68ac937b-bb4a-45a9-83f3-9d93cbecca91@gmail.com>
+ <CAN+W6_uooBLXaT3BHDjZibD4PHyi_sBahbmHTH9Zm1MN0hPfZA@mail.gmail.com>
+Message-ID: <37c20f4a-3d46-40af-8faa-2098ad66fe26@fau.de>
+
+Am 09.12.26 um 21:16 schrieb Llu?s Revilla:
+> Reusing documentation can be good and it helps avoiding not updating all
+> places where a section is re-used, and not just the \arguments.
+
+I agree this is useful within a package. That said, I would not copy Rd 
+fragments from other packages, as also discouraged in 
+`vignette(roxygen2::reuse)`. Links should be used instead.
+
+> I also have found these pages useful to have some flexibility for internal
+> documentation pages, where I want to document the arguments but I don't
+> need examples or a usage section.
+
+Some of the ?QC checks are skipped for help pages with keyword 
+'internal'; this one, too.
+
+> However, section 1.3.1 of Writing R extensions on point 14 of "Checking
+> packages" mentions \arguments as being checked **when \usage is present**
+> [2]:
+> 
+>> It is checked whether all function arguments given in \usage sections of
+> Rd files are documented in the corresponding \arguments section.
+> 
+
+Right, \arguments correspond to \usage, but that should be clear anyway 
+as the \arguments section contains a "description of the function's 
+arguments" so needs a function declaration in the first place.
+
+Note that not all checks are elaborated individually in this WRE section 
+("a series of checks, including ...") and that would not be useful. Many 
+checks are optional (WRE refers to the R Internals manual for the 
+details). I agree that some pieces in this enumeration might benefit 
+from an update (I had started a review years ago but never finished so 
+never submitted a documentation patch).
+
+Best,
+
+	Sebastian
+
+
