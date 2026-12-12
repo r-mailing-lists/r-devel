@@ -162,6 +162,42 @@
       "thread_depth": 5,
       "month": "2026-12",
       "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084776.html"
+    },
+    {
+      "id": "msg-6ba64485b8a5",
+      "message_id": "<CAJnh-BvngHuNEzow8ynmxrjvf3AfGexkV8KwQyj7791UP4CRYQ@mail.gmail.com>",
+      "from_name": "ehdi23",
+      "from_email_hash": "a96cb39921ecf0d6c93e2e44859771c41b23a488bc1700ac76cd629976bc7bff",
+      "date": "2026-12-12T15:53:44Z",
+      "subject": "[Rd] optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "subject_clean": "optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "in_reply_to": null,
+      "references": [],
+      "body_plain": "Dear R-devel colleagues,\n\nMy name is Mehmet Taha Eser, and I am an Associate Professor of\nEducational Measurement and Evaluation at Aydın Adnan Menderes\nUniversity, Türkiye, and the developer of EserPsychometrics, an\nopen-source psychometric analysis platform.\n\nDuring our independent numerical validation studies, we encountered a\ntermination-status behaviour in optim(method = \"L-BFGS-B\") on which I\nwould appreciate your guidance.\n\nPR14562 reported a related symptom and was closed as a scaling issue.\nThe following example deliberately uses extreme scaling, but has a\nfinite C¹ objective, a consistent analytic gradient and a known unique\nminimizer at 0.6.\n\nfn <- function(x) {\nz <- min(1, max(0, 4*(x-.75)))\n10*(x-.6)^2 + 1e100z^2(3-2*z)\n}\n\ngr <- function(x) {\nz <- min(1, max(0, 4*(x-.75)))\n20*(x-.6) + 24e100z(1-z)\n}\n\noptim(.5, fn, gr, method=\"L-BFGS-B\",\nlower=0, upper=1,\ncontrol=list(factr=100, pgtol=1e-8))\n\nOn an unmodified R-devel r91057 source build (11 December 2026, x86_64\nLinux, GCC -O2), this returns par = 0.5, convergence = 0 and counts\n(3,3), although the projected-gradient norm is 0.5.\n\nOur source-level investigation identifies a line-search rounding\nwarning accepted as NEW_X, followed by the zero-reduction convergence\ntest.\n\nI recognize that function-reduction termination does not generally\nimply stationarity and that scaling is important. My question is\nwhether this particular zero-step warning should be reported as a\nwarning rather than convergence.\n\nA narrow candidate correction preserves maxit and PGTOL precedence and\nreturns code 51 in this example, with unchanged numerical results.\n\nOn the same R-devel revision, eight targeted paired cases passed their\ncomparisons. Across 296 deterministic paired battery records,\nincluding one matching caught error, the recorded parameters,\nobjective values and evaluation counts were identical. Only one\nbattery status changed from 0 to 51.\n\nThe post-warning PGTOL-priority branch was verified through a\ncontrolled instrumented test. Full-suite and cross-platform validation\nremain outstanding.\n\nTechnical dossier, candidate patch and validation evidence:\n\nhttps://github.com/Tatung40/psikoanaliz/tree/282a132fb569b2c31ef07f12d795af54e3ea9566/validation/upstream_audit/u12/submission_v4\n\nSuccessful CI execution:\n\nhttps://github.com/Tatung40/psikoanaliz/actions/runs/48961958625\n\nWould a narrow status-propagation change be appropriate here, or is\nthe existing behaviour intentional?\n\nIf useful, I would be genuinely delighted to contribute regression\ntests, assist with further mathematical and numerical verification,\nand collaborate on a suitable correction. It would also be a pleasure\nto contribute to future developments of R wherever my expertise might\nbe helpful.\n\nAI disclosure: Claude and Codex assisted the investigation,\nimplementation, review and documentation. The linked dossier\ndistinguishes execution evidence from analysis and limitations.\n\nThank you very much for your time and consideration.\n\nWarm regards from Türkiye,\n\nMehmet Taha Eser, Ph.D.\nAssociate Professor of Educational Measurement and Evaluation\nAydın Adnan Menderes University\nDeveloper of EserPsychometrics\n\nhttps://github.com/Tatung40/psikoanaliz",
+      "body_snippet": "Dear R-devel colleagues,\n\nMy name is Mehmet Taha Eser, and I am an Associate Professor of\nEducational Measurement and Evaluation at Aydın Adnan Menderes\nUniversity, Türkiye, and the developer of EserP",
+      "thread_id": "thread-6ba64485b8a5",
+      "thread_depth": 0,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084777.html"
+    },
+    {
+      "id": "msg-304760003b3d",
+      "message_id": "<CAJnh-BvmKB7BqLa=RJuFLS=d3+gu614jfY+9855DH8J7=ai6ag@mail.gmail.com>",
+      "from_name": "ehdi23",
+      "from_email_hash": "a96cb39921ecf0d6c93e2e44859771c41b23a488bc1700ac76cd629976bc7bff",
+      "date": "2026-12-12T16:24:25Z",
+      "subject": "[Rd] optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "subject_clean": "optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "in_reply_to": "<CAJnh-BvngHuNEzow8ynmxrjvf3AfGexkV8KwQyj7791UP4CRYQ@mail.gmail.com>",
+      "references": [
+        "<CAJnh-BvngHuNEzow8ynmxrjvf3AfGexkV8KwQyj7791UP4CRYQ@mail.gmail.com>"
+      ],
+      "body_plain": "Dear R-devel colleagues,\n\nA small correction to my previous message:\nfour multiplication operators were inadvertently\nomitted during formatting.\n\nThe corrected R reproducer is:\n\nfn <- function(x) {\n    z <- min(1, max(0, 4*(x-.75)))\n    10*(x-.6)^2 + 1e100*z^2*(3-2*z)\n}\n\ngr <- function(x) {\n    z <- min(1, max(0, 4*(x-.75)))\n    20*(x-.6) + 24e100*z*(1-z)\n}\n\noptim(.5, fn, gr, method=\"L-BFGS-B\",\n      lower=0, upper=1,\n      control=list(factr=100, pgtol=1e-8))\n\nAll reported numerical results and linked\nvalidation evidence remain unchanged.\n\nApologies for the formatting oversight.\n\nBest regards,\nMehmet Taha Eser\n\n\nDoç. Dr.  Mehmet Taha ESER\n\nAdnan Menderes Üniversitesi\n\nEğitimde Ölçme ve Değerlendirme Ana Bilim Dalı\n\n\n\nehdi23 <tahaeser at gmail.com>, 12 Ara 2026 Cmt, 18:53 tarihinde şunu yazdı:\n>\n> Dear R-devel colleagues,\n>\n> My name is Mehmet Taha Eser, and I am an Associate Professor of\n> Educational Measurement and Evaluation at Aydın Adnan Menderes\n> University, Türkiye, and the developer of EserPsychometrics, an\n> open-source psychometric analysis platform.\n>\n> During our independent numerical validation studies, we encountered a\n> termination-status behaviour in optim(method = \"L-BFGS-B\") on which I\n> would appreciate your guidance.\n>\n> PR14562 reported a related symptom and was closed as a scaling issue.\n> The following example deliberately uses extreme scaling, but has a\n> finite C¹ objective, a consistent analytic gradient and a known unique\n> minimizer at 0.6.\n>\n> fn <- function(x) {\n> z <- min(1, max(0, 4*(x-.75)))\n> 10*(x-.6)^2 + 1e100z^2(3-2*z)\n> }\n>\n> gr <- function(x) {\n> z <- min(1, max(0, 4*(x-.75)))\n> 20*(x-.6) + 24e100z(1-z)\n> }\n>\n> optim(.5, fn, gr, method=\"L-BFGS-B\",\n> lower=0, upper=1,\n> control=list(factr=100, pgtol=1e-8))\n>\n> On an unmodified R-devel r91057 source build (11 December 2026, x86_64\n> Linux, GCC -O2), this returns par = 0.5, convergence = 0 and counts\n> (3,3), although the projected-gradient norm is 0.5.\n>\n> Our source-level investigation identifies a line-search rounding\n> warning accepted as NEW_X, followed by the zero-reduction convergence\n> test.\n>\n> I recognize that function-reduction termination does not generally\n> imply stationarity and that scaling is important. My question is\n> whether this particular zero-step warning should be reported as a\n> warning rather than convergence.\n>\n> A narrow candidate correction preserves maxit and PGTOL precedence and\n> returns code 51 in this example, with unchanged numerical results.\n>\n> On the same R-devel revision, eight targeted paired cases passed their\n> comparisons. Across 296 deterministic paired battery records,\n> including one matching caught error, the recorded parameters,\n> objective values and evaluation counts were identical. Only one\n> battery status changed from 0 to 51.\n>\n> The post-warning PGTOL-priority branch was verified through a\n> controlled instrumented test. Full-suite and cross-platform validation\n> remain outstanding.\n>\n> Technical dossier, candidate patch and validation evidence:\n>\n> https://github.com/Tatung40/psikoanaliz/tree/282a132fb569b2c31ef07f12d795af54e3ea9566/validation/upstream_audit/u12/submission_v4\n>\n> Successful CI execution:\n>\n> https://github.com/Tatung40/psikoanaliz/actions/runs/48961958625\n>\n> Would a narrow status-propagation change be appropriate here, or is\n> the existing behaviour intentional?\n>\n> If useful, I would be genuinely delighted to contribute regression\n> tests, assist with further mathematical and numerical verification,\n> and collaborate on a suitable correction. It would also be a pleasure\n> to contribute to future developments of R wherever my expertise might\n> be helpful.\n>\n> AI disclosure: Claude and Codex assisted the investigation,\n> implementation, review and documentation. The linked dossier\n> distinguishes execution evidence from analysis and limitations.\n>\n> Thank you very much for your time and consideration.\n>\n> Warm regards from Türkiye,\n>\n> Mehmet Taha Eser, Ph.D.\n> Associate Professor of Educational Measurement and Evaluation\n> Aydın Adnan Menderes University\n> Developer of EserPsychometrics\n>\n> https://github.com/Tatung40/psikoanaliz",
+      "body_snippet": "Dear R-devel colleagues,\n\nA small correction to my previous message:\nfour multiplication operators were inadvertently\nomitted during formatting.\n\nThe corrected R reproducer is:\n\nfn <- function(x) {\n  ",
+      "thread_id": "thread-6ba64485b8a5",
+      "thread_depth": 1,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084778.html"
     }
   ],
   "threads": [
@@ -190,6 +226,17 @@
       "started": "2026-12-09T13:53:45Z",
       "last_reply": "2026-12-10T00:14:30Z",
       "root_message_id": "msg-83c1d3cbdbe2"
+    },
+    {
+      "id": "thread-6ba64485b8a5",
+      "subject": "optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "message_count": 2,
+      "participants": [
+        "ehdi23"
+      ],
+      "started": "2026-12-12T15:53:44Z",
+      "last_reply": "2026-12-12T16:24:25Z",
+      "root_message_id": "msg-6ba64485b8a5"
     }
   ]
 }
