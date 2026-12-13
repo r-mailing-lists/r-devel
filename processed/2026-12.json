@@ -181,6 +181,26 @@
       "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084777.html"
     },
     {
+      "id": "msg-025e48ce1a18",
+      "message_id": "<058bd72c-e4bf-4d3a-910b-52d799dc6ebc@gmail.com>",
+      "from_name": "J C Nash",
+      "from_email_hash": "3c186aece47b9fdb3cc7c9c4b2429fcf77a95534a068b908c57a0b272b212c98",
+      "date": "2026-12-12T16:16:52Z",
+      "subject": "[Rd] optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "subject_clean": "optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "in_reply_to": "<CAJnh-BvmKB7BqLa=RJuFLS=d3+gu614jfY+9855DH8J7=ai6ag@mail.gmail.com>",
+      "references": [
+        "<CAJnh-BvngHuNEzow8ynmxrjvf3AfGexkV8KwQyj7791UP4CRYQ@mail.gmail.com>",
+        "<CAJnh-BvmKB7BqLa=RJuFLS=d3+gu614jfY+9855DH8J7=ai6ag@mail.gmail.com>"
+      ],
+      "body_plain": "optim (and later optimx) often do poorly on functions of one argument. I'm occupied for couple of days,\nbut will try my opm() function on a battery of methods as a way to get some perspective. There's also\nthe possibility of applying various uniroot ideas to the gradient. In 2011, I sent a prototype of\nunirootR to Martin M. that is usable in Rmpfr, so might deal with some of the scaling issues, albeit\nat a cost of compute performance. I've not used that for some years, but this is the sort of problem\nwhere it can be the right tool.\n\nJN\n\n\nOn 2026-12-12 11:24, ehdi23 wrote:\n> Dear R-devel colleagues,\n> \n> A small correction to my previous message:\n> four multiplication operators were inadvertently\n> omitted during formatting.\n> \n> The corrected R reproducer is:\n> \n> fn <- function(x) {\n>      z <- min(1, max(0, 4*(x-.75)))\n>      10*(x-.6)^2 + 1e100*z^2*(3-2*z)\n> }\n> \n> gr <- function(x) {\n>      z <- min(1, max(0, 4*(x-.75)))\n>      20*(x-.6) + 24e100*z*(1-z)\n> }\n> \n> optim(.5, fn, gr, method=\"L-BFGS-B\",\n>        lower=0, upper=1,\n>        control=list(factr=100, pgtol=1e-8))\n> \n> All reported numerical results and linked\n> validation evidence remain unchanged.\n> \n> Apologies for the formatting oversight.\n> \n> Best regards,\n> Mehmet Taha Eser\n> \n> \n> Doç. Dr.  Mehmet Taha ESER\n> \n> Adnan Menderes Üniversitesi\n> \n> Eğitimde Ölçme ve Değerlendirme Ana Bilim Dalı\n> \n> \n> \n> ehdi23 <tahaeser at gmail.com>, 12 Ara 2026 Cmt, 18:53 tarihinde şunu yazdı:\n>>\n>> Dear R-devel colleagues,\n>>\n>> My name is Mehmet Taha Eser, and I am an Associate Professor of\n>> Educational Measurement and Evaluation at Aydın Adnan Menderes\n>> University, Türkiye, and the developer of EserPsychometrics, an\n>> open-source psychometric analysis platform.\n>>\n>> During our independent numerical validation studies, we encountered a\n>> termination-status behaviour in optim(method = \"L-BFGS-B\") on which I\n>> would appreciate your guidance.\n>>\n>> PR14562 reported a related symptom and was closed as a scaling issue.\n>> The following example deliberately uses extreme scaling, but has a\n>> finite C¹ objective, a consistent analytic gradient and a known unique\n>> minimizer at 0.6.\n>>\n>> fn <- function(x) {\n>> z <- min(1, max(0, 4*(x-.75)))\n>> 10*(x-.6)^2 + 1e100z^2(3-2*z)\n>> }\n>>\n>> gr <- function(x) {\n>> z <- min(1, max(0, 4*(x-.75)))\n>> 20*(x-.6) + 24e100z(1-z)\n>> }\n>>\n>> optim(.5, fn, gr, method=\"L-BFGS-B\",\n>> lower=0, upper=1,\n>> control=list(factr=100, pgtol=1e-8))\n>>\n>> On an unmodified R-devel r91057 source build (11 December 2026, x86_64\n>> Linux, GCC -O2), this returns par = 0.5, convergence = 0 and counts\n>> (3,3), although the projected-gradient norm is 0.5.\n>>\n>> Our source-level investigation identifies a line-search rounding\n>> warning accepted as NEW_X, followed by the zero-reduction convergence\n>> test.\n>>\n>> I recognize that function-reduction termination does not generally\n>> imply stationarity and that scaling is important. My question is\n>> whether this particular zero-step warning should be reported as a\n>> warning rather than convergence.\n>>\n>> A narrow candidate correction preserves maxit and PGTOL precedence and\n>> returns code 51 in this example, with unchanged numerical results.\n>>\n>> On the same R-devel revision, eight targeted paired cases passed their\n>> comparisons. Across 296 deterministic paired battery records,\n>> including one matching caught error, the recorded parameters,\n>> objective values and evaluation counts were identical. Only one\n>> battery status changed from 0 to 51.\n>>\n>> The post-warning PGTOL-priority branch was verified through a\n>> controlled instrumented test. Full-suite and cross-platform validation\n>> remain outstanding.\n>>\n>> Technical dossier, candidate patch and validation evidence:\n>>\n>> https://github.com/Tatung40/psikoanaliz/tree/282a132fb569b2c31ef07f12d795af54e3ea9566/validation/upstream_audit/u12/submission_v4\n>>\n>> Successful CI execution:\n>>\n>> https://github.com/Tatung40/psikoanaliz/actions/runs/48961958625\n>>\n>> Would a narrow status-propagation change be appropriate here, or is\n>> the existing behaviour intentional?\n>>\n>> If useful, I would be genuinely delighted to contribute regression\n>> tests, assist with further mathematical and numerical verification,\n>> and collaborate on a suitable correction. It would also be a pleasure\n>> to contribute to future developments of R wherever my expertise might\n>> be helpful.\n>>\n>> AI disclosure: Claude and Codex assisted the investigation,\n>> implementation, review and documentation. The linked dossier\n>> distinguishes execution evidence from analysis and limitations.\n>>\n>> Thank you very much for your time and consideration.\n>>\n>> Warm regards from Türkiye,\n>>\n>> Mehmet Taha Eser, Ph.D.\n>> Associate Professor of Educational Measurement and Evaluation\n>> Aydın Adnan Menderes University\n>> Developer of EserPsychometrics\n>>\n>> https://github.com/Tatung40/psikoanaliz\n> \n> ______________________________________________\n> R-devel at r-project.org mailing list\n> https://stat.ethz.ch/mailman/listinfo/r-devel",
+      "body_snippet": "optim (and later optimx) often do poorly on functions of one argument. I'm occupied for couple of days,\nbut will try my opm() function on a battery of methods as a way to get some perspective. There's",
+      "thread_id": "thread-6ba64485b8a5",
+      "thread_depth": 2,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084779.html"
+    },
+    {
       "id": "msg-304760003b3d",
       "message_id": "<CAJnh-BvmKB7BqLa=RJuFLS=d3+gu614jfY+9855DH8J7=ai6ag@mail.gmail.com>",
       "from_name": "ehdi23",
@@ -198,6 +218,69 @@
       "thread_depth": 1,
       "month": "2026-12",
       "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084778.html"
+    },
+    {
+      "id": "msg-8c431aa81566",
+      "message_id": "<d5a4e9f3-ee26-48f2-99df-b1568ca4a45a@gmail.com>",
+      "from_name": "J C Nash",
+      "from_email_hash": "3c186aece47b9fdb3cc7c9c4b2429fcf77a95534a068b908c57a0b272b212c98",
+      "date": "2026-12-12T23:59:29Z",
+      "subject": "[Rd] optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "subject_clean": "optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "in_reply_to": "<CAJnh-BvmKB7BqLa=RJuFLS=d3+gu614jfY+9855DH8J7=ai6ag@mail.gmail.com>",
+      "references": [
+        "<CAJnh-BvngHuNEzow8ynmxrjvf3AfGexkV8KwQyj7791UP4CRYQ@mail.gmail.com>",
+        "<CAJnh-BvmKB7BqLa=RJuFLS=d3+gu614jfY+9855DH8J7=ai6ag@mail.gmail.com>"
+      ],
+      "body_plain": "It appears L-BFGS-B is the outlier -- everything else works pretty well!\nEven worse, it seems the slowest, yet gets to a wrong answer.  FWIW, I've seen this\nhappen several times with that solver. Unfortunately, lbfgsb3c (an updated version\nby Matt Fidler with some input from me) behaves similarly. It gets the wrong answer\nFASTER, however. (We'd better not feel good about that!)\n\n# Run in R (or Rstudio)\n# TahaeserExample.R\n# load the function\ntah.fn <- function(x) {\n     z <- min(1, max(0, 4*(x-.75)))\n     10*(x-.6)^2 + 1e100*z^2*(3-2*z)\n}\n\ntah.gr <- function(x) {\n     z <- min(1, max(0, 4*(x-.75)))\n     20*(x-.6) + 24e100*z*(1-z)\n}\n\nlibrary(optimx) # load optimx package\ncheckallsolvers() # make sure the solvers are installed\n# Choose bounded methods that won't complain that there is only one parameter\nbmeth<-c(\"L-BFGS-B\", \"lbfgsb3c\", \"nlminb\", \"Rtnmin\", \"nvm\", \"Rvmmin\", \"bobyqa\", \"hjn\", \"ncg\", \"tnewt\", \"nlnm\",\"spg\")\nstartx<-c(0.5) # vector form?\ntestt1b1<-opm(startx, fn=tah.fn, gr=tah.gr, lower=0, upper=1, method=bmeth, control=list(trace=1))\nprint(testt1b1)\n\n\n > print(testt1b1)\n           p1      value fevals gevals hevals convergence  kkt1 kkt2 xtime\nL-BFGS-B 0.5 1.0000e-01      3      3      0           0 FALSE TRUE 0.013\nlbfgsb3c 0.5 1.0000e-01      3      3      0           0 FALSE TRUE 0.002\nnlminb   0.6 0.0000e+00      5      3      0           0  TRUE TRUE 0.002\nRtnmin   0.6 0.0000e+00      3      3      0           0  TRUE TRUE 0.002\nnvm      0.6 0.0000e+00      3      2      0           2  TRUE TRUE 0.002\nRvmmin   0.6 0.0000e+00      3      2      0           2  TRUE TRUE 0.002\nbobyqa   0.6 0.0000e+00     15      0      0           0  TRUE TRUE 0.004\nhjn      0.6 2.6214e-14     92      0      0           0  TRUE TRUE 0.009\nncg      0.6 0.0000e+00      4      2      0           0  TRUE TRUE 0.001\ntnewt    0.6 0.0000e+00      6      5      0           0  TRUE TRUE 0.003\nnlnm     0.6 9.0949e-14     42      0      0           0  TRUE TRUE 0.002\nspg      0.6 0.0000e+00     14      3      0           0  TRUE TRUE 0.002\n >\n\nThe answer can also be found with\n\not1<-optimize(tah.fn, interval=c(0,1))\not1\ngt1<-uniroot(tah.gr, interval=c(0,1))\ngt1\n\nCheers, John Nash",
+      "body_snippet": "It appears L-BFGS-B is the outlier -- everything else works pretty well!\nEven worse, it seems the slowest, yet gets to a wrong answer.  FWIW, I've seen this\nhappen several times with that solver. Unfo",
+      "thread_id": "thread-6ba64485b8a5",
+      "thread_depth": 2,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084780.html"
+    },
+    {
+      "id": "msg-f1e57a0f04be",
+      "message_id": "<CAJnh-Bu7Wsr_-NCEBjppuRquZ_mN1CreGKshpNjrN-1NDXw7Pw@mail.gmail.com>",
+      "from_name": "ehdi23",
+      "from_email_hash": "a96cb39921ecf0d6c93e2e44859771c41b23a488bc1700ac76cd629976bc7bff",
+      "date": "2026-12-13T00:26:12Z",
+      "subject": "[Rd] optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "subject_clean": "optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "in_reply_to": "<d5a4e9f3-ee26-48f2-99df-b1568ca4a45a@gmail.com>",
+      "references": [
+        "<CAJnh-BvngHuNEzow8ynmxrjvf3AfGexkV8KwQyj7791UP4CRYQ@mail.gmail.com>",
+        "<CAJnh-BvmKB7BqLa=RJuFLS=d3+gu614jfY+9855DH8J7=ai6ag@mail.gmail.com>",
+        "<d5a4e9f3-ee26-48f2-99df-b1568ca4a45a@gmail.com>"
+      ],
+      "body_plain": "Dear John,\n\nThank you very much for this valuable independent verification and for\nsharing the complete numerical results.\n\nThe combination of convergence = 0 and kkt1 = FALSE in both L-BFGS-B and\nlbfgsb3c is particularly significant, as it directly supports our concern\nabout termination-status reporting.\n\nI would be delighted to investigate whether both implementations share the\nsame underlying mechanism and explore a suitable correction in\ncollaboration with you and Matt, if you find this worthwhile.\n\nI sincerely appreciate your time, expertise, and scientific contribution.\n\nTaha\n\n\n\n*Doç. Dr.  Mehmet Taha ESER*\n\n*Adnan Menderes Üniversitesi*\n\n*Eğitimde Ölçme ve Değerlendirme Ana Bilim Dalı*\n\n\n\n13 Ara 2026 Paz, saat 02:59 tarihinde J C Nash <profjcnash at gmail.com> şunu\nyazdı:\n\n> It appears L-BFGS-B is the outlier -- everything else works pretty well!\n> Even worse, it seems the slowest, yet gets to a wrong answer.  FWIW, I've\n> seen this\n> happen several times with that solver. Unfortunately, lbfgsb3c (an updated\n> version\n> by Matt Fidler with some input from me) behaves similarly. It gets the\n> wrong answer\n> FASTER, however. (We'd better not feel good about that!)\n>\n> # Run in R (or Rstudio)\n> # TahaeserExample.R\n> # load the function\n> tah.fn <- function(x) {\n>      z <- min(1, max(0, 4*(x-.75)))\n>      10*(x-.6)^2 + 1e100*z^2*(3-2*z)\n> }\n>\n> tah.gr <- function(x) {\n>      z <- min(1, max(0, 4*(x-.75)))\n>      20*(x-.6) + 24e100*z*(1-z)\n> }\n>\n> library(optimx) # load optimx package\n> checkallsolvers() # make sure the solvers are installed\n> # Choose bounded methods that won't complain that there is only one\n> parameter\n> bmeth<-c(\"L-BFGS-B\", \"lbfgsb3c\", \"nlminb\", \"Rtnmin\", \"nvm\", \"Rvmmin\",\n> \"bobyqa\", \"hjn\", \"ncg\", \"tnewt\", \"nlnm\",\"spg\")\n> startx<-c(0.5) # vector form?\n> testt1b1<-opm(startx, fn=tah.fn, gr=tah.gr, lower=0, upper=1,\n> method=bmeth, control=list(trace=1))\n> print(testt1b1)\n>\n>\n>  > print(testt1b1)\n>            p1      value fevals gevals hevals convergence  kkt1 kkt2 xtime\n> L-BFGS-B 0.5 1.0000e-01      3      3      0           0 FALSE TRUE 0.013\n> lbfgsb3c 0.5 1.0000e-01      3      3      0           0 FALSE TRUE 0.002\n> nlminb   0.6 0.0000e+00      5      3      0           0  TRUE TRUE 0.002\n> Rtnmin   0.6 0.0000e+00      3      3      0           0  TRUE TRUE 0.002\n> nvm      0.6 0.0000e+00      3      2      0           2  TRUE TRUE 0.002\n> Rvmmin   0.6 0.0000e+00      3      2      0           2  TRUE TRUE 0.002\n> bobyqa   0.6 0.0000e+00     15      0      0           0  TRUE TRUE 0.004\n> hjn      0.6 2.6214e-14     92      0      0           0  TRUE TRUE 0.009\n> ncg      0.6 0.0000e+00      4      2      0           0  TRUE TRUE 0.001\n> tnewt    0.6 0.0000e+00      6      5      0           0  TRUE TRUE 0.003\n> nlnm     0.6 9.0949e-14     42      0      0           0  TRUE TRUE 0.002\n> spg      0.6 0.0000e+00     14      3      0           0  TRUE TRUE 0.002\n>  >\n>\n> The answer can also be found with\n>\n> ot1<-optimize(tah.fn, interval=c(0,1))\n> ot1\n> gt1<-uniroot(tah.gr, interval=c(0,1))\n> gt1\n>\n> Cheers, John Nash\n>\n>\n\n\t[[alternative HTML version deleted]]",
+      "body_snippet": "Dear John,\n\nThank you very much for this valuable independent verification and for\nsharing the complete numerical results.\n\nThe combination of convergence = 0 and kkt1 = FALSE in both L-BFGS-B and\nlbf",
+      "thread_id": "thread-6ba64485b8a5",
+      "thread_depth": 3,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084781.html"
+    },
+    {
+      "id": "msg-180a53f3dbe8",
+      "message_id": "<CAJnh-BuudfPtY2ATE-qm2m5dSqYwx7FmbcCvqf6Vyj+iUzvsRQ@mail.gmail.com>",
+      "from_name": "ehdi23",
+      "from_email_hash": "a96cb39921ecf0d6c93e2e44859771c41b23a488bc1700ac76cd629976bc7bff",
+      "date": "2026-12-13T01:20:07Z",
+      "subject": "[Rd] optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "subject_clean": "optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "in_reply_to": "<CAJnh-Bu7Wsr_-NCEBjppuRquZ_mN1CreGKshpNjrN-1NDXw7Pw@mail.gmail.com>",
+      "references": [
+        "<CAJnh-BvngHuNEzow8ynmxrjvf3AfGexkV8KwQyj7791UP4CRYQ@mail.gmail.com>",
+        "<CAJnh-BvmKB7BqLa=RJuFLS=d3+gu614jfY+9855DH8J7=ai6ag@mail.gmail.com>",
+        "<d5a4e9f3-ee26-48f2-99df-b1568ca4a45a@gmail.com>",
+        "<CAJnh-Bu7Wsr_-NCEBjppuRquZ_mN1CreGKshpNjrN-1NDXw7Pw@mail.gmail.com>"
+      ],
+      "body_plain": "Dear John,\n\nFollowing your independent comparison, we have made some encouraging\nprogress.\n\nWe identified catastrophic cancellation in the cubic interpolation formula\nwithin case 1 of dcstep and developed a mathematically equivalent,\nnumerically guarded correction.\n\nCompiled validation is now successful across all three implementations:\n\n   - R-devel L-BFGS-B\n   - lbfgsb3c Fortran engine\n   - lbfgsb3c C++ engine\n\nAll 24 targeted recovery cases passed across dimensions 1, 2, 5 and 10. The\noriginal example now reaches the exact minimum at 0.6, with\nprojected-gradient convergence and five function evaluations.\n\nExisting lbfgsb3c tests passed, and selected ordinary optimization runs\nremained bitwise identical.\n\nMathematical derivation, implementation and validation protocol:\n\nhttps://github.com/Tatung40/psikoanaliz/tree/be5d656f4c5ce745226bea2d2162d1295a3634f6/validation/upstream_audit/u12/recovery_final\n\nSuccessful compiled validation:\n\nhttps://github.com/Tatung40/psikoanaliz/actions/runs/49049332817\n\nFull R-suite and cross-platform validation remain outstanding.\n\nI would greatly value your and Matt’s perspectives on this correction.\n\nThank you again for inspiring this further investigation.\n\n\nTaha\n\n\n\n*Doç. Dr.  Mehmet Taha ESER*\n\n*Adnan Menderes Üniversitesi*\n\n*Eğitimde Ölçme ve Değerlendirme Ana Bilim Dalı*\n\n\n\n13 Ara 2026 Paz, saat 03:26 tarihinde ehdi23 <tahaeser at gmail.com> şunu\nyazdı:\n\n> Dear John,\n>\n> Thank you very much for this valuable independent verification and for\n> sharing the complete numerical results.\n>\n> The combination of convergence = 0 and kkt1 = FALSE in both L-BFGS-B and\n> lbfgsb3c is particularly significant, as it directly supports our concern\n> about termination-status reporting.\n>\n> I would be delighted to investigate whether both implementations share the\n> same underlying mechanism and explore a suitable correction in\n> collaboration with you and Matt, if you find this worthwhile.\n>\n> I sincerely appreciate your time, expertise, and scientific contribution.\n>\n> Taha\n>\n>\n>\n> *Doç. Dr.  Mehmet Taha ESER*\n>\n> *Adnan Menderes Üniversitesi*\n>\n> *Eğitimde Ölçme ve Değerlendirme Ana Bilim Dalı*\n>\n>\n>\n> 13 Ara 2026 Paz, saat 02:59 tarihinde J C Nash <profjcnash at gmail.com>\n> şunu yazdı:\n>\n>> It appears L-BFGS-B is the outlier -- everything else works pretty well!\n>> Even worse, it seems the slowest, yet gets to a wrong answer.  FWIW, I've\n>> seen this\n>> happen several times with that solver. Unfortunately, lbfgsb3c (an\n>> updated version\n>> by Matt Fidler with some input from me) behaves similarly. It gets the\n>> wrong answer\n>> FASTER, however. (We'd better not feel good about that!)\n>>\n>> # Run in R (or Rstudio)\n>> # TahaeserExample.R\n>> # load the function\n>> tah.fn <- function(x) {\n>>      z <- min(1, max(0, 4*(x-.75)))\n>>      10*(x-.6)^2 + 1e100*z^2*(3-2*z)\n>> }\n>>\n>> tah.gr <- function(x) {\n>>      z <- min(1, max(0, 4*(x-.75)))\n>>      20*(x-.6) + 24e100*z*(1-z)\n>> }\n>>\n>> library(optimx) # load optimx package\n>> checkallsolvers() # make sure the solvers are installed\n>> # Choose bounded methods that won't complain that there is only one\n>> parameter\n>> bmeth<-c(\"L-BFGS-B\", \"lbfgsb3c\", \"nlminb\", \"Rtnmin\", \"nvm\", \"Rvmmin\",\n>> \"bobyqa\", \"hjn\", \"ncg\", \"tnewt\", \"nlnm\",\"spg\")\n>> startx<-c(0.5) # vector form?\n>> testt1b1<-opm(startx, fn=tah.fn, gr=tah.gr, lower=0, upper=1,\n>> method=bmeth, control=list(trace=1))\n>> print(testt1b1)\n>>\n>>\n>>  > print(testt1b1)\n>>            p1      value fevals gevals hevals convergence  kkt1 kkt2 xtime\n>> L-BFGS-B 0.5 1.0000e-01      3      3      0           0 FALSE TRUE 0.013\n>> lbfgsb3c 0.5 1.0000e-01      3      3      0           0 FALSE TRUE 0.002\n>> nlminb   0.6 0.0000e+00      5      3      0           0  TRUE TRUE 0.002\n>> Rtnmin   0.6 0.0000e+00      3      3      0           0  TRUE TRUE 0.002\n>> nvm      0.6 0.0000e+00      3      2      0           2  TRUE TRUE 0.002\n>> Rvmmin   0.6 0.0000e+00      3      2      0           2  TRUE TRUE 0.002\n>> bobyqa   0.6 0.0000e+00     15      0      0           0  TRUE TRUE 0.004\n>> hjn      0.6 2.6214e-14     92      0      0           0  TRUE TRUE 0.009\n>> ncg      0.6 0.0000e+00      4      2      0           0  TRUE TRUE 0.001\n>> tnewt    0.6 0.0000e+00      6      5      0           0  TRUE TRUE 0.003\n>> nlnm     0.6 9.0949e-14     42      0      0           0  TRUE TRUE 0.002\n>> spg      0.6 0.0000e+00     14      3      0           0  TRUE TRUE 0.002\n>>  >\n>>\n>> The answer can also be found with\n>>\n>> ot1<-optimize(tah.fn, interval=c(0,1))\n>> ot1\n>> gt1<-uniroot(tah.gr, interval=c(0,1))\n>> gt1\n>>\n>> Cheers, John Nash\n>>\n>>\n\n\t[[alternative HTML version deleted]]",
+      "body_snippet": "Dear John,\n\nFollowing your independent comparison, we have made some encouraging\nprogress.\n\nWe identified catastrophic cancellation in the cubic interpolation formula\nwithin case 1 of dcstep and devel",
+      "thread_id": "thread-6ba64485b8a5",
+      "thread_depth": 4,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084782.html"
     }
   ],
   "threads": [
@@ -230,12 +313,13 @@
     {
       "id": "thread-6ba64485b8a5",
       "subject": "optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
-      "message_count": 2,
+      "message_count": 6,
       "participants": [
+        "J C Nash",
         "ehdi23"
       ],
       "started": "2026-12-12T15:53:44Z",
-      "last_reply": "2026-12-12T16:24:25Z",
+      "last_reply": "2026-12-13T01:20:07Z",
       "root_message_id": "msg-6ba64485b8a5"
     }
   ]
