@@ -1509,3 +1509,411 @@ yazd?:
 	[[alternative HTML version deleted]]
 
 
+From th|erry@onke||nx @end|ng |rom |nbo@be  Thu Dec 17 11:25:25 2026
+From: th|erry@onke||nx @end|ng |rom |nbo@be (Thierry Onkelinx)
+Date: Thu, 17 Dec 2026 11:25:25 +0100
+Subject: [Rd] False positive in ROR check
+Message-ID: <CAJuCY5wK-hG=qqa-KDqmCu=GGeMgxHGs2CvbSAQeMd_U+xeVkw@mail.gmail.com>
+
+Dear all,
+
+Running R CMD check --as-cran returns the warning
+
+Found the following (possibly) invalid ROR IDs:
+    ID: 00j54wy13 (from: DESCRIPTION)
+
+This is a false positive because https://ror.org/00j54wy13 exists.
+
+The Author at R field in DESCRIPTION contains
+person("Research Institute for Nature and Forest (INBO)", , , "info at inbo.be",
+role = c("cph", "fnd", "pbl"), comment = c(ROR = "00j54wy13"))
+The full DESCRIPTION is available at
+https://github.com/inbo/checklist/blob/main/DESCRIPTION
+
+The warning also occurs when I add person("R Core Team", comment = c(ROR =
+"02zz1nj61") to the DESCRIPTION.
+
+Best regards,
+
+ir. Thierry Onkelinx
+Statisticus / Statistician
+
+Vlaamse Overheid / Government of Flanders
+INSTITUUT VOOR NATUUR- EN BOSONDERZOEK / RESEARCH INSTITUTE FOR NATURE AND
+FOREST
+Team Biometrie & Kwaliteitszorg / Team Biometrics & Quality Assurance
+thierry.onkelinx at inbo.be
+Havenlaan 88 bus 73, 1000 Brussel
+*Postadres:* Koning Albert II-laan 15 bus 186, 1210 Brussel
+*Poststukken die naar dit adres worden gestuurd, worden ingescand en
+digitaal aan de geadresseerde bezorgd. Zo kan de Vlaamse overheid haar
+dossiers volledig digitaal behandelen. Poststukken met de vermelding
+?vertrouwelijk? worden niet ingescand, maar ongeopend aan de geadresseerde
+bezorgd.*
+www.inbo.be
+
+///////////////////////////////////////////////////////////////////////////////////////////
+To call in the statistician after the experiment is done may be no more
+than asking him to perform a post-mortem examination: he may be able to say
+what the experiment died of. ~ Sir Ronald Aylmer Fisher
+The plural of anecdote is not data. ~ Roger Brinner
+The combination of some data and an aching desire for an answer does not
+ensure that a reasonable answer can be extracted from a given body of data.
+~ John Tukey
+///////////////////////////////////////////////////////////////////////////////////////////
+
+<https://www.inbo.be>
+
+	[[alternative HTML version deleted]]
+
+
+From kry|ov@r00t @end|ng |rom gm@||@com  Thu Dec 17 11:57:38 2026
+From: kry|ov@r00t @end|ng |rom gm@||@com (Ivan Krylov)
+Date: Thu, 17 Dec 2026 13:57:38 +0300
+Subject: [Rd] False positive in ROR check
+In-Reply-To: <CAJuCY5wK-hG=qqa-KDqmCu=GGeMgxHGs2CvbSAQeMd_U+xeVkw@mail.gmail.com>
+References: <CAJuCY5wK-hG=qqa-KDqmCu=GGeMgxHGs2CvbSAQeMd_U+xeVkw@mail.gmail.com>
+Message-ID: <20261217135738.214b3ac6@arachnoid>
+
+? Thu, 17 Dec 2026 11:25:25 +0100
+Thierry Onkelinx <thierry.onkelinx at inbo.be> ?????:
+
+> Running R CMD check --as-cran returns the warning
+> 
+> Found the following (possibly) invalid ROR IDs:
+>     ID: 00j54wy13 (from: DESCRIPTION)
+> 
+> This is a false positive because https://ror.org/00j54wy13 exists.
+ 
+> The warning also occurs when I add person("R Core Team", comment =
+> c(ROR = "02zz1nj61") to the DESCRIPTION.
+
+Does tools:::.ROR_ID_is_alive(c('00j54wy13', '02zz1nj61')) return
+anything different from c(TRUE, TRUE)? What's the output of the
+following command?
+
+curl -I https://ror.org/00j54wy13 https://ror.org/02zz1nj61
+
+It gives HTTP code 429 for me, which is checked for in R-devel, but not
+R-4.6. If you're running R CMD check using R-4.6 or earlier and the ROR
+check fails due to the 429 code, that would explain the problem.
+
+-- 
+Best regards,
+Ivan
+
+
+From Ach|m@Ze||e|@ @end|ng |rom u|bk@@c@@t  Thu Dec 17 13:09:18 2026
+From: Ach|m@Ze||e|@ @end|ng |rom u|bk@@c@@t (Achim Zeileis)
+Date: Thu, 17 Dec 2026 13:09:18 +0100 (CET)
+Subject: [Rd] False positive in ROR check
+In-Reply-To: <20261217135738.214b3ac6@arachnoid>
+References: <CAJuCY5wK-hG=qqa-KDqmCu=GGeMgxHGs2CvbSAQeMd_U+xeVkw@mail.gmail.com>
+ <20261217135738.214b3ac6@arachnoid>
+Message-ID: <fe03c7a8-23bb-93a8-3a7e-f3194a1f025d@uibk.ac.at>
+
+On Thu, 17 Dec 2026, Ivan Krylov wrote:
+
+> ? Thu, 17 Dec 2026 11:25:25 +0100
+> Thierry Onkelinx <thierry.onkelinx at inbo.be> ?????:
+>
+>> Running R CMD check --as-cran returns the warning
+>>
+>> Found the following (possibly) invalid ROR IDs:
+>>     ID: 00j54wy13 (from: DESCRIPTION)
+>>
+>> This is a false positive because https://ror.org/00j54wy13 exists.
+>
+>> The warning also occurs when I add person("R Core Team", comment =
+>> c(ROR = "02zz1nj61") to the DESCRIPTION.
+>
+> Does tools:::.ROR_ID_is_alive(c('00j54wy13', '02zz1nj61')) return
+> anything different from c(TRUE, TRUE)? What's the output of the
+> following command?
+>
+> curl -I https://ror.org/00j54wy13 https://ror.org/02zz1nj61
+>
+> It gives HTTP code 429 for me, which is checked for in R-devel, but not
+> R-4.6. If you're running R CMD check using R-4.6 or earlier and the ROR
+> check fails due to the 429 code, that would explain the problem.
+
+Ivan, thanks for the investigation. I can confirm that in R-devel I get
+
+R> tools:::.ROR_ID_is_alive(c('00j54wy13', '02zz1nj61'))
+[1] TRUE TRUE
+
+whereas in R 4.6.2 I get FALSE for both.
+
+Best wishes,
+Achim
+
+From th|erry@onke||nx @end|ng |rom |nbo@be  Thu Dec 17 16:02:30 2026
+From: th|erry@onke||nx @end|ng |rom |nbo@be (Thierry Onkelinx)
+Date: Thu, 17 Dec 2026 16:02:30 +0100
+Subject: [Rd] False positive in ROR check
+In-Reply-To: <fe03c7a8-23bb-93a8-3a7e-f3194a1f025d@uibk.ac.at>
+References: <CAJuCY5wK-hG=qqa-KDqmCu=GGeMgxHGs2CvbSAQeMd_U+xeVkw@mail.gmail.com>
+ <20261217135738.214b3ac6@arachnoid>
+ <fe03c7a8-23bb-93a8-3a7e-f3194a1f025d@uibk.ac.at>
+Message-ID: <CAJuCY5wmynTVSsc7s_9ftKjGY0fiHZQ-bash_QSHr6XpJhMeDQ@mail.gmail.com>
+
+Dear Ivan,
+
+I get both FALSE  in R 4.6.1 and R 4.6.2 and TRUE in R devel.
+
+Best regards,
+
+ir. Thierry Onkelinx
+Statisticus / Statistician
+
+Vlaamse Overheid / Government of Flanders
+INSTITUUT VOOR NATUUR- EN BOSONDERZOEK / RESEARCH INSTITUTE FOR NATURE AND
+FOREST
+Team Biometrie & Kwaliteitszorg / Team Biometrics & Quality Assurance
+thierry.onkelinx at inbo.be
+Havenlaan 88 bus 73, 1000 Brussel
+*Postadres:* Koning Albert II-laan 15 bus 186, 1210 Brussel
+*Poststukken die naar dit adres worden gestuurd, worden ingescand en
+digitaal aan de geadresseerde bezorgd. Zo kan de Vlaamse overheid haar
+dossiers volledig digitaal behandelen. Poststukken met de vermelding
+?vertrouwelijk? worden niet ingescand, maar ongeopend aan de geadresseerde
+bezorgd.*
+www.inbo.be
+
+///////////////////////////////////////////////////////////////////////////////////////////
+To call in the statistician after the experiment is done may be no more
+than asking him to perform a post-mortem examination: he may be able to say
+what the experiment died of. ~ Sir Ronald Aylmer Fisher
+The plural of anecdote is not data. ~ Roger Brinner
+The combination of some data and an aching desire for an answer does not
+ensure that a reasonable answer can be extracted from a given body of data.
+~ John Tukey
+///////////////////////////////////////////////////////////////////////////////////////////
+
+<https://www.inbo.be>
+
+
+Op do 17 dec 2026 om 13:09 schreef Achim Zeileis <Achim.Zeileis at uibk.ac.at>:
+
+> On Thu, 17 Dec 2026, Ivan Krylov wrote:
+>
+> > ? Thu, 17 Dec 2026 11:25:25 +0100
+> > Thierry Onkelinx <thierry.onkelinx at inbo.be> ?????:
+> >
+> >> Running R CMD check --as-cran returns the warning
+> >>
+> >> Found the following (possibly) invalid ROR IDs:
+> >>     ID: 00j54wy13 (from: DESCRIPTION)
+> >>
+> >> This is a false positive because https://ror.org/00j54wy13 exists.
+> >
+> >> The warning also occurs when I add person("R Core Team", comment =
+> >> c(ROR = "02zz1nj61") to the DESCRIPTION.
+> >
+> > Does tools:::.ROR_ID_is_alive(c('00j54wy13', '02zz1nj61')) return
+> > anything different from c(TRUE, TRUE)? What's the output of the
+> > following command?
+> >
+> > curl -I https://ror.org/00j54wy13 https://ror.org/02zz1nj61
+> >
+> > It gives HTTP code 429 for me, which is checked for in R-devel, but not
+> > R-4.6. If you're running R CMD check using R-4.6 or earlier and the ROR
+> > check fails due to the 429 code, that would explain the problem.
+>
+> Ivan, thanks for the investigation. I can confirm that in R-devel I get
+>
+> R> tools:::.ROR_ID_is_alive(c('00j54wy13', '02zz1nj61'))
+> [1] TRUE TRUE
+>
+> whereas in R 4.6.2 I get FALSE for both.
+>
+> Best wishes,
+> Achim
+>
+
+	[[alternative HTML version deleted]]
+
+
+From Kurt@Horn|k @end|ng |rom @1@net  Thu Dec 17 16:03:54 2026
+From: Kurt@Horn|k @end|ng |rom @1@net (Kurt Hornik)
+Date: Thu, 17 Dec 2026 16:03:54 +0100
+Subject: [Rd] False positive in ROR check
+In-Reply-To: <fe03c7a8-23bb-93a8-3a7e-f3194a1f025d@uibk.ac.at>
+References: <CAJuCY5wK-hG=qqa-KDqmCu=GGeMgxHGs2CvbSAQeMd_U+xeVkw@mail.gmail.com>
+ <20261217135738.214b3ac6@arachnoid>
+ <fe03c7a8-23bb-93a8-3a7e-f3194a1f025d@uibk.ac.at>
+Message-ID: <5dde33a3bfcd56cbc06e927062de214c533d640d.camel@a1.net>
+
+On Thu, 2026-12-17 at 13:09 +0100, Achim Zeileis via R-devel wrote:
+> On Thu, 17 Dec 2026, Ivan Krylov wrote:
+> 
+> > ? Thu, 17 Dec 2026 11:25:25 +0100
+> > Thierry Onkelinx <thierry.onkelinx at inbo.be> ?????:
+> > 
+> > > Running R CMD check --as-cran returns the warning
+> > > 
+> > > Found the following (possibly) invalid ROR IDs:
+> > > ??? ID: 00j54wy13 (from: DESCRIPTION)
+> > > 
+> > > This is a false positive because
+> > > https://ror.org/00j54wy13?exists.
+> > 
+> > > The warning also occurs when I add person("R Core Team", comment
+> > > =
+> > > c(ROR = "02zz1nj61") to the DESCRIPTION.
+> > 
+> > Does tools:::.ROR_ID_is_alive(c('00j54wy13', '02zz1nj61')) return
+> > anything different from c(TRUE, TRUE)? What's the output of the
+> > following command?
+> > 
+> > curl -I https://ror.org/00j54wy13?https://ror.org/02zz1nj61
+> > 
+> > It gives HTTP code 429 for me, which is checked for in R-devel, but
+> > not
+> > R-4.6. If you're running R CMD check using R-4.6 or earlier and the
+> > ROR
+> > check fails due to the 429 code, that would explain the problem.
+> 
+> Ivan, thanks for the investigation. I can confirm that in R-devel I
+> get
+> 
+> R> tools:::.ROR_ID_is_alive(c('00j54wy13', '02zz1nj61'))
+> [1] TRUE TRUE
+> 
+> whereas in R 4.6.2 I get FALSE for both.
+
+Indeed.  A few weeks ago ROR started to issue 429s, presumably in order
+to handle the huge load of AI agent crawls.  So in R-devel we now have
+
+R> tools:::.ROR_ID_is_alive
+function (x) 
+{
+    urls <- sprintf("https://ror.org/%s", x)
+    resp <- .curl_multi_run_worker(urls, nobody = TRUE)
+    vapply(resp, .curl_response_status_code, 0L) %in% c(200L, 
+        429L)
+}
+
+whereas in r-patched we only check for 200L.  The change was
+
+-    vapply(resp, .curl_response_status_code, 0L) == 200L
++    ## <FIXME>
++    ## What we really want is
++    ##   vapply(resp, .curl_response_status_code, 0L) == 200L
++    ## However, as of 2026-10 the ROR web server apparently is under
++    ## very heavy load and typically gives 429 ... so for now do not
++    ## take this as indicating that the given ID is not alive.
++    ## Change back eventually, or use a better test ...
++    vapply(resp, .curl_response_status_code, 0L) %in% c(200L, 429L)
++    ## </FIXME>
+
+and I'll port that to r-patched now.
+
+Best
+-k
+
+
+
+
+> 
+> Best wishes,
+> Achim
+> ______________________________________________
+> R-devel at r-project.org?mailing list
+> https://stat.ethz.ch/mailman/listinfo/r-devel
+> 
+
+
+From hugo@gru@on @end|ng |rom norm@|e@up@org  Thu Dec 17 16:54:21 2026
+From: hugo@gru@on @end|ng |rom norm@|e@up@org (Hugo Gruson)
+Date: Thu, 17 Dec 2026 16:54:21 +0100
+Subject: [Rd] False positive in ROR check
+In-Reply-To: <5dde33a3bfcd56cbc06e927062de214c533d640d.camel@a1.net>
+References: <CAJuCY5wK-hG=qqa-KDqmCu=GGeMgxHGs2CvbSAQeMd_U+xeVkw@mail.gmail.com>
+ <20261217135738.214b3ac6@arachnoid>
+ <fe03c7a8-23bb-93a8-3a7e-f3194a1f025d@uibk.ac.at>
+ <5dde33a3bfcd56cbc06e927062de214c533d640d.camel@a1.net>
+Message-ID: <c253f67a-ae31-48d4-82bd-24ea8e8de36a@normalesup.org>
+
+On 17/12/2026 16:03, Kurt Hornik via R-devel wrote:
+> On Thu, 2026-12-17 at 13:09 +0100, Achim Zeileis via R-devel wrote:
+>> On Thu, 17 Dec 2026, Ivan Krylov wrote:
+>>
+>>> ? Thu, 17 Dec 2026 11:25:25 +0100
+>>> Thierry Onkelinx <thierry.onkelinx at inbo.be> ?????:
+>>>
+>>>> Running R CMD check --as-cran returns the warning
+>>>>
+>>>> Found the following (possibly) invalid ROR IDs:
+>>>>  ??? ID: 00j54wy13 (from: DESCRIPTION)
+>>>>
+>>>> This is a false positive because
+>>>> https://ror.org/00j54wy13?exists.
+>>>
+>>>> The warning also occurs when I add person("R Core Team", comment
+>>>> =
+>>>> c(ROR = "02zz1nj61") to the DESCRIPTION.
+>>>
+>>> Does tools:::.ROR_ID_is_alive(c('00j54wy13', '02zz1nj61')) return
+>>> anything different from c(TRUE, TRUE)? What's the output of the
+>>> following command?
+>>>
+>>> curl -I https://ror.org/00j54wy13?https://ror.org/02zz1nj61
+>>>
+>>> It gives HTTP code 429 for me, which is checked for in R-devel, but
+>>> not
+>>> R-4.6. If you're running R CMD check using R-4.6 or earlier and the
+>>> ROR
+>>> check fails due to the 429 code, that would explain the problem.
+>>
+>> Ivan, thanks for the investigation. I can confirm that in R-devel I
+>> get
+>>
+>> R> tools:::.ROR_ID_is_alive(c('00j54wy13', '02zz1nj61'))
+>> [1] TRUE TRUE
+>>
+>> whereas in R 4.6.2 I get FALSE for both.
+> 
+> Indeed.  A few weeks ago ROR started to issue 429s, presumably in order
+> to handle the huge load of AI agent crawls.  So in R-devel we now have
+> 
+> R> tools:::.ROR_ID_is_alive
+> function (x)
+> {
+>      urls <- sprintf("https://ror.org/%s", x)
+>      resp <- .curl_multi_run_worker(urls, nobody = TRUE)
+>      vapply(resp, .curl_response_status_code, 0L) %in% c(200L,
+>          429L)
+> }
+> 
+> whereas in r-patched we only check for 200L.  The change was
+> 
+> -    vapply(resp, .curl_response_status_code, 0L) == 200L
+> +    ## <FIXME>
+> +    ## What we really want is
+> +    ##   vapply(resp, .curl_response_status_code, 0L) == 200L
+> +    ## However, as of 2026-10 the ROR web server apparently is under
+> +    ## very heavy load and typically gives 429 ... so for now do not
+> +    ## take this as indicating that the given ID is not alive.
+> +    ## Change back eventually, or use a better test ...
+> +    vapply(resp, .curl_response_status_code, 0L) %in% c(200L, 429L)
+> +    ## </FIXME>
+> 
+> and I'll port that to r-patched now.
+> 
+> Best
+> -k
+> 
+> 
+
+In case it helps, it looks like the ROR project is publishing data dumps 
+somewhat regularly: https://ror.readme.io/docs/data-dump.
+
+For not too recent ROR ids, it may be possible to avoid the online 
+resource and rely on a local copy of the dumps.
+
+Best wishes,
+
+Hugo
+
+
