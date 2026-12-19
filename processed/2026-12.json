@@ -401,6 +401,27 @@
       "thread_depth": 4,
       "month": "2026-12",
       "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084788.html"
+    },
+    {
+      "id": "msg-56e2f92c2ebd",
+      "message_id": "<27429.45111.118699.824295@v-lynne.math.ethz.ch>",
+      "from_name": "Martin Maechler",
+      "from_email_hash": "a92f4a07d4e3cad5fba985e30db2b0fff598d5ddfbadbb2e91ffe91636400c62",
+      "date": "2026-12-18T22:14:15Z",
+      "subject": "[Rd] optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "subject_clean": "optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
+      "in_reply_to": "<058bd72c-e4bf-4d3a-910b-52d799dc6ebc@gmail.com>",
+      "references": [
+        "<CAJnh-BvngHuNEzow8ynmxrjvf3AfGexkV8KwQyj7791UP4CRYQ@mail.gmail.com>",
+        "<CAJnh-BvmKB7BqLa=RJuFLS=d3+gu614jfY+9855DH8J7=ai6ag@mail.gmail.com>",
+        "<058bd72c-e4bf-4d3a-910b-52d799dc6ebc@gmail.com>"
+      ],
+      "body_plain": ">>>>> J C Nash \n>>>>>     on Sat, 12 Dec 2026 11:16:52 -0500 writes:\n\n    > optim (and later optimx) often do poorly on functions of\n    > one argument. \n\nIndeed.\nIn the past, within my \"bubble\"  it was well known that for\n1d-optimization you should use optimize()\nand for higher dimension  optim().\n\nAnd yes, John Nash has emphasized more than once, that R's\noptim() implementationn was *not* state of the art, and should\nbe changed in parts\n\n    > I'm occupied for couple of days, but will\n    > try my opm() function on a battery of methods as a way to\n    > get some perspective. There's also the possibility of\n    > applying various uniroot ideas to the gradient. In 2011, I\n    > sent a prototype of unirootR to Martin M. that is usable\n    > in Rmpfr, so might deal with some of the scaling issues,\n    > albeit at a cost of compute performance. I've not used\n    > that for some years, but this is the sort of problem where\n    > it can be the right tool.\n\nIndeed,  unirootR()  has been part of the Rmpfr package for a\nlong time  but IMHO,  root solving and minimization are really\ntwo different things even though from undergraduate math,  we\nall were lead to believe that they are very tightly related\nvia {conceptually}\n    arg min f(x)  =~=  arg {f'(x) = 0}\n\nOTOH, John Nash and/or Werner H. Borchers  provided me with\npure-R code for 1d and multi-d optimization, and so there are\n\n  Rmpfr::optimizeR()  # for 1D\n  Rmpfr::hjkMpfr()    # for multi-D\n\nMartin\n\n\n    > On 2026-12-12 11:24, ehdi23 wrote:\n    >> Dear R-devel colleagues, A small correction to my\n    >> previous message: four multiplication operators were\n    >> inadvertently omitted during formatting.  The corrected R\n    >> reproducer is: fn <- function(x) { z <- min(1, max(0,\n    >> 4*(x-.75))) 10*(x-.6)^2 + 1e100*z^2*(3-2*z) } gr <-\n    >> function(x) { z <- min(1, max(0, 4*(x-.75))) 20*(x-.6) +\n    >> 24e100*z*(1-z) } optim(.5, fn, gr, method=\"L-BFGS-B\",\n    >> lower=0, upper=1, control=list(factr=100, pgtol=1e-8))\n    >> All reported numerical results and linked validation\n    >> evidence remain unchanged.  Apologies for the formatting\n    >> oversight.  Best regards, Mehmet Taha Eser Doç. Dr.\n    >> Mehmet Taha ESER Adnan Menderes Üniversitesi Eğitimde\n    >> Ölçme ve Değerlendirme Ana Bilim Dalı ehdi23\n    >> <tahaeser at gmail.com>, 12 Ara 2026 Cmt, 18:53 tarihinde\n    >> şunu yazdı:\n    >>> \n    >>> Dear R-devel colleagues,\n    >>> \n    >>> My name is Mehmet Taha Eser, and I am an Associate\n    >>> Professor of Educational Measurement and Evaluation at\n    >>> Aydın Adnan Menderes University, Türkiye, and the\n    >>> developer of EserPsychometrics, an open-source\n    >>> psychometric analysis platform.\n    >>> \n    >>> During our independent numerical validation studies, we\n    >>> encountered a termination-status behaviour in\n    >>> optim(method = \"L-BFGS-B\") on which I would appreciate\n    >>> your guidance.\n    >>> \n    >>> PR14562 reported a related symptom and was closed as a\n    >>> scaling issue.  The following example deliberately uses\n    >>> extreme scaling, but has a finite C¹ objective, a\n    >>> consistent analytic gradient and a known unique\n    >>> minimizer at 0.6.\n    >>> \n    >>> fn <- function(x) { z <- min(1, max(0, 4*(x-.75)))\n    >>> 10*(x-.6)^2 + 1e100z^2(3-2*z) }\n    >>> \n    >>> gr <- function(x) { z <- min(1, max(0, 4*(x-.75)))\n    >>> 20*(x-.6) + 24e100z(1-z) }\n    >>> \n    >>> optim(.5, fn, gr, method=\"L-BFGS-B\", lower=0, upper=1,\n    >>> control=list(factr=100, pgtol=1e-8))\n    >>> \n    >>> On an unmodified R-devel r91057 source build (11\n    >>> December 2026, x86_64 Linux, GCC -O2), this returns par\n    >>> = 0.5, convergence = 0 and counts (3,3), although the\n    >>> projected-gradient norm is 0.5.\n    >>> \n    >>> Our source-level investigation identifies a line-search\n    >>> rounding warning accepted as NEW_X, followed by the\n    >>> zero-reduction convergence test.\n    >>> \n    >>> I recognize that function-reduction termination does not\n    >>> generally imply stationarity and that scaling is\n    >>> important. My question is whether this particular\n    >>> zero-step warning should be reported as a warning rather\n    >>> than convergence.\n    >>> \n    >>> A narrow candidate correction preserves maxit and PGTOL\n    >>> precedence and returns code 51 in this example, with\n    >>> unchanged numerical results.\n    >>> \n    >>> On the same R-devel revision, eight targeted paired\n    >>> cases passed their comparisons. Across 296 deterministic\n    >>> paired battery records, including one matching caught\n    >>> error, the recorded parameters, objective values and\n    >>> evaluation counts were identical. Only one battery\n    >>> status changed from 0 to 51.\n    >>> \n    >>> The post-warning PGTOL-priority branch was verified\n    >>> through a controlled instrumented test. Full-suite and\n    >>> cross-platform validation remain outstanding.\n    >>> \n    >>> Technical dossier, candidate patch and validation\n    >>> evidence:\n    >>> \n    >>> https://github.com/Tatung40/psikoanaliz/tree/282a132fb569b2c31ef07f12d795af54e3ea9566/validation/upstream_audit/u12/submission_v4\n    >>> \n    >>> Successful CI execution:\n    >>> \n    >>> https://github.com/Tatung40/psikoanaliz/actions/runs/48961958625\n    >>> \n    >>> Would a narrow status-propagation change be appropriate\n    >>> here, or is the existing behaviour intentional?\n    >>> \n    >>> If useful, I would be genuinely delighted to contribute\n    >>> regression tests, assist with further mathematical and\n    >>> numerical verification, and collaborate on a suitable\n    >>> correction. It would also be a pleasure to contribute to\n    >>> future developments of R wherever my expertise might be\n    >>> helpful.\n    >>> \n    >>> AI disclosure: Claude and Codex assisted the\n    >>> investigation, implementation, review and\n    >>> documentation. The linked dossier distinguishes\n    >>> execution evidence from analysis and limitations.\n    >>> \n    >>> Thank you very much for your time and consideration.\n    >>> \n    >>> Warm regards from Türkiye,\n    >>> \n    >>> Mehmet Taha Eser, Ph.D.  Associate Professor of\n    >>> Educational Measurement and Evaluation Aydın Adnan\n    >>> Menderes University Developer of EserPsychometrics\n    >>> \n    >>> https://github.com/Tatung40/psikoanaliz\n    >> ______________________________________________\n    >> R-devel at r-project.org mailing list\n    >> https://stat.ethz.ch/mailman/listinfo/r-devel\n\n    > ______________________________________________\n    > R-devel at r-project.org mailing list\n    > https://stat.ethz.ch/mailman/listinfo/r-devel",
+      "body_snippet": ">>>>> J C Nash \n>>>>>     on Sat, 12 Dec 2026 11:16:52 -0500 writes:\n\n    > optim (and later optimx) often do poorly on functions of\n    > one argument. \n\nIndeed.\nIn the past, within my \"bubble\"  it w",
+      "thread_id": "thread-6ba64485b8a5",
+      "thread_depth": 3,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084789.html"
     }
   ],
   "threads": [
@@ -433,13 +454,14 @@
     {
       "id": "thread-6ba64485b8a5",
       "subject": "optim(L-BFGS-B): zero-step line-search warning reported as relative-reduction convergence",
-      "message_count": 6,
+      "message_count": 7,
       "participants": [
         "J C Nash",
+        "Martin Maechler",
         "ehdi23"
       ],
       "started": "2026-12-12T15:53:44Z",
-      "last_reply": "2026-12-13T01:20:07Z",
+      "last_reply": "2026-12-18T22:14:15Z",
       "root_message_id": "msg-6ba64485b8a5"
     },
     {

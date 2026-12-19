@@ -1917,3 +1917,172 @@ Best wishes,
 Hugo
 
 
+From m@ech|er @end|ng |rom @t@t@m@th@ethz@ch  Fri Dec 18 23:14:15 2026
+From: m@ech|er @end|ng |rom @t@t@m@th@ethz@ch (Martin Maechler)
+Date: Fri, 18 Dec 2026 23:14:15 +0100
+Subject: [Rd] optim(L-BFGS-B): zero-step line-search warning reported as
+ relative-reduction convergence
+In-Reply-To: <058bd72c-e4bf-4d3a-910b-52d799dc6ebc@gmail.com>
+References: <CAJnh-BvngHuNEzow8ynmxrjvf3AfGexkV8KwQyj7791UP4CRYQ@mail.gmail.com>
+ <CAJnh-BvmKB7BqLa=RJuFLS=d3+gu614jfY+9855DH8J7=ai6ag@mail.gmail.com>
+ <058bd72c-e4bf-4d3a-910b-52d799dc6ebc@gmail.com>
+Message-ID: <27429.45111.118699.824295@v-lynne.math.ethz.ch>
+
+>>>>> J C Nash 
+>>>>>     on Sat, 12 Dec 2026 11:16:52 -0500 writes:
+
+    > optim (and later optimx) often do poorly on functions of
+    > one argument. 
+
+Indeed.
+In the past, within my "bubble"  it was well known that for
+1d-optimization you should use optimize()
+and for higher dimension  optim().
+
+And yes, John Nash has emphasized more than once, that R's
+optim() implementationn was *not* state of the art, and should
+be changed in parts
+
+    > I'm occupied for couple of days, but will
+    > try my opm() function on a battery of methods as a way to
+    > get some perspective. There's also the possibility of
+    > applying various uniroot ideas to the gradient. In 2011, I
+    > sent a prototype of unirootR to Martin M. that is usable
+    > in Rmpfr, so might deal with some of the scaling issues,
+    > albeit at a cost of compute performance. I've not used
+    > that for some years, but this is the sort of problem where
+    > it can be the right tool.
+
+Indeed,  unirootR()  has been part of the Rmpfr package for a
+long time  but IMHO,  root solving and minimization are really
+two different things even though from undergraduate math,  we
+all were lead to believe that they are very tightly related
+via {conceptually}
+    arg min f(x)  =~=  arg {f'(x) = 0}
+
+OTOH, John Nash and/or Werner H. Borchers  provided me with
+pure-R code for 1d and multi-d optimization, and so there are
+
+  Rmpfr::optimizeR()  # for 1D
+  Rmpfr::hjkMpfr()    # for multi-D
+
+Martin
+
+
+    > On 2026-12-12 11:24, ehdi23 wrote:
+    >> Dear R-devel colleagues, A small correction to my
+    >> previous message: four multiplication operators were
+    >> inadvertently omitted during formatting.  The corrected R
+    >> reproducer is: fn <- function(x) { z <- min(1, max(0,
+    >> 4*(x-.75))) 10*(x-.6)^2 + 1e100*z^2*(3-2*z) } gr <-
+    >> function(x) { z <- min(1, max(0, 4*(x-.75))) 20*(x-.6) +
+    >> 24e100*z*(1-z) } optim(.5, fn, gr, method="L-BFGS-B",
+    >> lower=0, upper=1, control=list(factr=100, pgtol=1e-8))
+    >> All reported numerical results and linked validation
+    >> evidence remain unchanged.  Apologies for the formatting
+    >> oversight.  Best regards, Mehmet Taha Eser Do?. Dr.
+    >> Mehmet Taha ESER Adnan Menderes ?niversitesi E?itimde
+    >> ?l?me ve De?erlendirme Ana Bilim Dal? ehdi23
+    >> <tahaeser at gmail.com>, 12 Ara 2026 Cmt, 18:53 tarihinde
+    >> ?unu yazd?:
+    >>> 
+    >>> Dear R-devel colleagues,
+    >>> 
+    >>> My name is Mehmet Taha Eser, and I am an Associate
+    >>> Professor of Educational Measurement and Evaluation at
+    >>> Ayd?n Adnan Menderes University, T?rkiye, and the
+    >>> developer of EserPsychometrics, an open-source
+    >>> psychometric analysis platform.
+    >>> 
+    >>> During our independent numerical validation studies, we
+    >>> encountered a termination-status behaviour in
+    >>> optim(method = "L-BFGS-B") on which I would appreciate
+    >>> your guidance.
+    >>> 
+    >>> PR14562 reported a related symptom and was closed as a
+    >>> scaling issue.  The following example deliberately uses
+    >>> extreme scaling, but has a finite C? objective, a
+    >>> consistent analytic gradient and a known unique
+    >>> minimizer at 0.6.
+    >>> 
+    >>> fn <- function(x) { z <- min(1, max(0, 4*(x-.75)))
+    >>> 10*(x-.6)^2 + 1e100z^2(3-2*z) }
+    >>> 
+    >>> gr <- function(x) { z <- min(1, max(0, 4*(x-.75)))
+    >>> 20*(x-.6) + 24e100z(1-z) }
+    >>> 
+    >>> optim(.5, fn, gr, method="L-BFGS-B", lower=0, upper=1,
+    >>> control=list(factr=100, pgtol=1e-8))
+    >>> 
+    >>> On an unmodified R-devel r91057 source build (11
+    >>> December 2026, x86_64 Linux, GCC -O2), this returns par
+    >>> = 0.5, convergence = 0 and counts (3,3), although the
+    >>> projected-gradient norm is 0.5.
+    >>> 
+    >>> Our source-level investigation identifies a line-search
+    >>> rounding warning accepted as NEW_X, followed by the
+    >>> zero-reduction convergence test.
+    >>> 
+    >>> I recognize that function-reduction termination does not
+    >>> generally imply stationarity and that scaling is
+    >>> important. My question is whether this particular
+    >>> zero-step warning should be reported as a warning rather
+    >>> than convergence.
+    >>> 
+    >>> A narrow candidate correction preserves maxit and PGTOL
+    >>> precedence and returns code 51 in this example, with
+    >>> unchanged numerical results.
+    >>> 
+    >>> On the same R-devel revision, eight targeted paired
+    >>> cases passed their comparisons. Across 296 deterministic
+    >>> paired battery records, including one matching caught
+    >>> error, the recorded parameters, objective values and
+    >>> evaluation counts were identical. Only one battery
+    >>> status changed from 0 to 51.
+    >>> 
+    >>> The post-warning PGTOL-priority branch was verified
+    >>> through a controlled instrumented test. Full-suite and
+    >>> cross-platform validation remain outstanding.
+    >>> 
+    >>> Technical dossier, candidate patch and validation
+    >>> evidence:
+    >>> 
+    >>> https://github.com/Tatung40/psikoanaliz/tree/282a132fb569b2c31ef07f12d795af54e3ea9566/validation/upstream_audit/u12/submission_v4
+    >>> 
+    >>> Successful CI execution:
+    >>> 
+    >>> https://github.com/Tatung40/psikoanaliz/actions/runs/48961958625
+    >>> 
+    >>> Would a narrow status-propagation change be appropriate
+    >>> here, or is the existing behaviour intentional?
+    >>> 
+    >>> If useful, I would be genuinely delighted to contribute
+    >>> regression tests, assist with further mathematical and
+    >>> numerical verification, and collaborate on a suitable
+    >>> correction. It would also be a pleasure to contribute to
+    >>> future developments of R wherever my expertise might be
+    >>> helpful.
+    >>> 
+    >>> AI disclosure: Claude and Codex assisted the
+    >>> investigation, implementation, review and
+    >>> documentation. The linked dossier distinguishes
+    >>> execution evidence from analysis and limitations.
+    >>> 
+    >>> Thank you very much for your time and consideration.
+    >>> 
+    >>> Warm regards from T?rkiye,
+    >>> 
+    >>> Mehmet Taha Eser, Ph.D.  Associate Professor of
+    >>> Educational Measurement and Evaluation Ayd?n Adnan
+    >>> Menderes University Developer of EserPsychometrics
+    >>> 
+    >>> https://github.com/Tatung40/psikoanaliz
+    >> ______________________________________________
+    >> R-devel at r-project.org mailing list
+    >> https://stat.ethz.ch/mailman/listinfo/r-devel
+
+    > ______________________________________________
+    > R-devel at r-project.org mailing list
+    > https://stat.ethz.ch/mailman/listinfo/r-devel
+
+
