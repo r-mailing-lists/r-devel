@@ -422,6 +422,46 @@
       "thread_depth": 3,
       "month": "2026-12",
       "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084789.html"
+    },
+    {
+      "id": "msg-4ee5648196ce",
+      "message_id": "<689ff7c32496626d692f46ced6592fe1bfb47b55.camel@a1.net>",
+      "from_name": "Kurt Hornik",
+      "from_email_hash": "551db156222d242e31adc4475d35c65321d1757a0a3166de7001363e2a5d0522",
+      "date": "2026-12-21T09:42:17Z",
+      "subject": "[Rd] False positive in ROR check",
+      "subject_clean": "False positive in ROR check",
+      "in_reply_to": "<c253f67a-ae31-48d4-82bd-24ea8e8de36a@normalesup.org>",
+      "references": [
+        "<CAJuCY5wK-hG=qqa-KDqmCu=GGeMgxHGs2CvbSAQeMd_U+xeVkw@mail.gmail.com>",
+        "<20261217135738.214b3ac6@arachnoid>",
+        "<fe03c7a8-23bb-93a8-3a7e-f3194a1f025d@uibk.ac.at>",
+        "<5dde33a3bfcd56cbc06e927062de214c533d640d.camel@a1.net>",
+        "<c253f67a-ae31-48d4-82bd-24ea8e8de36a@normalesup.org>"
+      ],
+      "body_plain": "On Thu, 2026-12-17 at 16:54 +0100, Hugo Gruson wrote:\n> On 17/12/2026 16:03, Kurt Hornik via R-devel wrote:\n> > On Thu, 2026-12-17 at 13:09 +0100, Achim Zeileis via R-devel wrote:\n> > > On Thu, 17 Dec 2026, Ivan Krylov wrote:\n> > > \n> > > > ? Thu, 17 Dec 2026 11:25:25 +0100\n> > > > Thierry Onkelinx <thierry.onkelinx at inbo.be> ?????:\n> > > > \n> > > > > Running R CMD check --as-cran returns the warning\n> > > > > \n> > > > > Found the following (possibly) invalid ROR IDs:\n> > > > > ???? ID: 00j54wy13 (from: DESCRIPTION)\n> > > > > \n> > > > > This is a false positive because\n> > > > > https://ror.org/00j54wy13?exists.\n> > > > \n> > > > > The warning also occurs when I add person(\"R Core Team\",\n> > > > > comment\n> > > > > =\n> > > > > c(ROR = \"02zz1nj61\") to the DESCRIPTION.\n> > > > \n> > > > Does tools:::.ROR_ID_is_alive(c('00j54wy13', '02zz1nj61'))\n> > > > return\n> > > > anything different from c(TRUE, TRUE)? What's the output of the\n> > > > following command?\n> > > > \n> > > > curl -I https://ror.org/00j54wy13?https://ror.org/02zz1nj61\n> > > > \n> > > > It gives HTTP code 429 for me, which is checked for in R-devel,\n> > > > but\n> > > > not\n> > > > R-4.6. If you're running R CMD check using R-4.6 or earlier and\n> > > > the\n> > > > ROR\n> > > > check fails due to the 429 code, that would explain the\n> > > > problem.\n> > > \n> > > Ivan, thanks for the investigation. I can confirm that in R-devel\n> > > I\n> > > get\n> > > \n> > > R> tools:::.ROR_ID_is_alive(c('00j54wy13', '02zz1nj61'))\n> > > [1] TRUE TRUE\n> > > \n> > > whereas in R 4.6.2 I get FALSE for both.\n> > \n> > Indeed.? A few weeks ago ROR started to issue 429s, presumably in\n> > order\n> > to handle the huge load of AI agent crawls.? So in R-devel we now\n> > have\n> > \n> > R> tools:::.ROR_ID_is_alive\n> > function (x)\n> > {\n> > ???? urls <- sprintf(\"https://ror.org/%s\", x)\n> > ???? resp <- .curl_multi_run_worker(urls, nobody = TRUE)\n> > ???? vapply(resp, .curl_response_status_code, 0L) %in% c(200L,\n> > ???????? 429L)\n> > }\n> > \n> > whereas in r-patched we only check for 200L.? The change was\n> > \n> > -??? vapply(resp, .curl_response_status_code, 0L) == 200L\n> > +??? ## <FIXME>\n> > +??? ## What we really want is\n> > +??? ##?? vapply(resp, .curl_response_status_code, 0L) == 200L\n> > +??? ## However, as of 2026-10 the ROR web server apparently is\n> > under\n> > +??? ## very heavy load and typically gives 429 ... so for now do\n> > not\n> > +??? ## take this as indicating that the given ID is not alive.\n> > +??? ## Change back eventually, or use a better test ...\n> > +??? vapply(resp, .curl_response_status_code, 0L) %in% c(200L,\n> > 429L)\n> > +??? ## </FIXME>\n> > \n> > and I'll port that to r-patched now.\n> > \n> > Best\n> > -k\n> > \n> > \n> \n> In case it helps, it looks like the ROR project is publishing data\n> dumps \n> somewhat regularly: https://ror.readme.io/docs/data-dump.\n> \n> For not too recent ROR ids, it may be possible to avoid the online \n> resource and rely on a local copy of the dumps.\n\nThanks.  I had actually also looked into fetching the data dumps before\nmaking the 429L change, but decided that this was too cumbersome :-)\n\nIdeally we'd have a way of doing \"I know this ROR id worked not too\nlong ago, so let's not check right now\", and we need something similar\nfor URLs, DOIs and ORCID iDs.  Uwe and I have actually been discussing\nthis for some time, but not yet found the time and energy for\nimplementing.  Maybe I can get to this during the winter break.\n\nBest\n-k\n\n\n\n> \n> Best wishes,\n> \n> Hugo\n> \n> \n>",
+      "body_snippet": "On Thu, 2026-12-17 at 16:54 +0100, Hugo Gruson wrote:\n> On 17/12/2026 16:03, Kurt Hornik via R-devel wrote:\n> > On Thu, 2026-12-17 at 13:09 +0100, Achim Zeileis via R-devel wrote:\n> > > On Thu, 17 Dec",
+      "thread_id": "thread-b26ecab520f2",
+      "thread_depth": 5,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084790.html"
+    },
+    {
+      "id": "msg-340da3a14241",
+      "message_id": "<IA6PR22MB8933245A3244BD2A57FDEA15DBF659A@IA6PR22MB893324.namprd22.prod.outlook.com>",
+      "from_name": "Cornwell, Nathan",
+      "from_email_hash": "ae81f16dae8d545b5835fab720f83cf5af8d9804005c2eb2e94fbe18f67c8138",
+      "date": "2026-12-21T20:36:24Z",
+      "subject": "[Rd] request for use cases for larger integers in R",
+      "subject_clean": "request for use cases for larger integers in R",
+      "in_reply_to": null,
+      "references": [],
+      "body_plain": "To Whom It May Concern:\n\nI have had to include the bit64 package now that my company has added Snowflake and Databricks for warehousing. They both use 64-bit integers natively and queries against them often fail without it.\n\nBest,\n____________________\n\nNathan Cornwell he/him\nActuarial Manager, Trend Management | OptumInsight\n\n803-553-8183\nnathan.cornwell at optum.com\n\n1 Optum Circle\nEden Prairie, MN 55344\n\n\n\n\nThis e-mail, including attachments, may include confidential and/or\nproprietary information, and may be used only by the person or entity\nto which it is addressed. If the reader of this e-mail is not the intended\nrecipient or intended recipient’s authorized agent, the reader is hereby\nnotified that any dissemination, distribution or copying of this e-mail is\nprohibited. If you have received this e-mail in error, please notify the\nsender by replying to this message and delete this e-mail immediately.",
+      "body_snippet": "To Whom It May Concern:\n\nI have had to include the bit64 package now that my company has added Snowflake and Databricks for warehousing. They both use 64-bit integers natively and queries against them",
+      "thread_id": "thread-340da3a14241",
+      "thread_depth": 0,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084791.html"
     }
   ],
   "threads": [
@@ -467,7 +507,7 @@
     {
       "id": "thread-b26ecab520f2",
       "subject": "False positive in ROR check",
-      "message_count": 6,
+      "message_count": 7,
       "participants": [
         "Achim Zeileis",
         "Hugo Gruson",
@@ -476,8 +516,19 @@
         "Thierry Onkelinx"
       ],
       "started": "2026-12-17T10:25:25Z",
-      "last_reply": "2026-12-17T15:54:21Z",
+      "last_reply": "2026-12-21T09:42:17Z",
       "root_message_id": "msg-b26ecab520f2"
+    },
+    {
+      "id": "thread-340da3a14241",
+      "subject": "request for use cases for larger integers in R",
+      "message_count": 1,
+      "participants": [
+        "Cornwell, Nathan"
+      ],
+      "started": "2026-12-21T20:36:24Z",
+      "last_reply": "2026-12-21T20:36:24Z",
+      "root_message_id": "msg-340da3a14241"
     }
   ]
 }
