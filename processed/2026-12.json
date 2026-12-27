@@ -462,6 +462,59 @@
       "thread_depth": 0,
       "month": "2026-12",
       "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084791.html"
+    },
+    {
+      "id": "msg-749f9cb6ade5",
+      "message_id": "<20261226160313.1ccfa3bc@Tarkus>",
+      "from_name": "Ivan Krylov",
+      "from_email_hash": "72bda76034efaa18cd166b722c373c5159885b988468de351df8992020f3856a",
+      "date": "2026-12-26T13:03:13Z",
+      "subject": "[Rd] Clean up the runr[io]* temp files in tools::R",
+      "subject_clean": "Clean up the runr[io]* temp files in tools::R",
+      "in_reply_to": null,
+      "references": [],
+      "body_plain": "Hello R-devel,\n\nI needed to check which packages in a large library could still be\nloaded and so tried to load them in separate child processes:\n\nvapply(\n packages,\n \\(p) tools::R(\n  \\(p, l) requireNamespace(p, lib.loc = l, quietly = TRUE),\n  list(p, libraries)\n ),\n FALSE\n)\n\nThis worked well, but left a lot of files named runr[io]* in the\nsession temporary directory. Should tools::R remove them?\n\nIndex: src/library/tools/R/utils.R\n===================================================================\n--- src/library/tools/R/utils.R\t(revision 91161)\n+++ src/library/tools/R/utils.R\t(working copy)\n@@ -2746,6 +2746,7 @@\n     ## escape issue if we use backslashes in paths, hence convert to \"/\"\n     tfi <- normalizePath(tempfile(\"runri\"), winslash=\"/\", mustWork=FALSE)\n     tfo <- normalizePath(tempfile(\"runro\"), winslash=\"/\", mustWork=FALSE)\n+    on.exit(unlink(c(tfi,tfo)))\n \n     wrk <- c(sprintf(\"x <- readRDS(\\\"%s\\\")\", tfi),\n              \"options(repos = x$repos)\",\n\nBefore the patch,\n\ninvisible(replicate(100, tools::R(\\(){}, list())))\nlength(dir(tempdir()))\n\n...would return 200 in a fresh session. After the patch, it's 0. Tested\nwith make check-all.\n\n-- \nBest regards,\nIvan",
+      "body_snippet": "Hello R-devel,\n\nI needed to check which packages in a large library could still be\nloaded and so tried to load them in separate child processes:\n\nvapply(\n packages,\n \\(p) tools::R(\n  \\(p, l) requireNa",
+      "thread_id": "thread-749f9cb6ade5",
+      "thread_depth": 0,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084792.html"
+    },
+    {
+      "id": "msg-b758266af0e9",
+      "message_id": "<27440.4275.464266.927821@v-lynne.math.ethz.ch>",
+      "from_name": "Martin Maechler",
+      "from_email_hash": "a92f4a07d4e3cad5fba985e30db2b0fff598d5ddfbadbb2e91ffe91636400c62",
+      "date": "2026-12-26T19:08:35Z",
+      "subject": "[Rd] Clean up the runr[io]* temp files in tools::R",
+      "subject_clean": "Clean up the runr[io]* temp files in tools::R",
+      "in_reply_to": "<20261226160313.1ccfa3bc@Tarkus>",
+      "references": [
+        "<20261226160313.1ccfa3bc@Tarkus>"
+      ],
+      "body_plain": ">>>>> Ivan Krylov \n>>>>>     on Sat, 26 Dec 2026 16:03:13 +0300 writes:\n\n    > Hello R-devel, I needed to check which packages in a large\n    > library could still be loaded and so tried to load them in\n    > separate child processes:\n\n    > vapply( packages, \\(p) tools::R( \\(p, l)\n    > requireNamespace(p, lib.loc = l, quietly = TRUE), list(p,\n    > libraries) ), FALSE )\n\n    > This worked well, but left a lot of files named runr[io]*\n    > in the session temporary directory. Should tools::R remove\n    > them?\n\n    > Index: src/library/tools/R/utils.R\n    > ===================================================================\n    > --- src/library/tools/R/utils.R\t(revision 91161)\n    > +++ src/library/tools/R/utils.R\t(working copy)\n    > @@ -2746,6 +2746,7 @@\n    >      ## escape issue if we use backslashes in paths, hence convert to \"/\"\n    >      tfi <- normalizePath(tempfile(\"runri\"), winslash=\"/\", mustWork=FALSE)\n    >      tfo <- normalizePath(tempfile(\"runro\"), winslash=\"/\", mustWork=FALSE)\n    > +    on.exit(unlink(c(tfi,tfo)))\n \n    > wrk <- c(sprintf(\"x <- readRDS(\\\"%s\\\")\", tfi),\n    >          \"options(repos = x$repos)\",\n\n    > Before the patch,\n\n    > invisible(replicate(100, tools::R(\\(){}, list())))\n    > length(dir(tempdir()))\n\n    > ...would return 200 in a fresh session. After the patch, it's 0. Tested\n    > with make check-all.\n\n    > -- \n    > Best regards,\n    > Ivan\n\nDear Ivan,\n\nYou are right that the \"tf\"s (temporary file)s should not\nlie around, as  tempfile()   created files should be temporary\nand they will be removed as soon as the R session in which you\ncalled   tools::R()  is terminated  (I'm sure you know this).\n \nThe problem in this case is that if this is a long running R\nsession, where  tools::R() is called repeatedly, these files will\nstay for the time being.\n\nIf we'd want to be sure not to invalidate some current use where\nR() is called repeatedly, and someone would want look at many\nrunri / runro file pairs, we should allow to optionally keep the\ncurrent behaviour, with something like\n\nIndex: src/library/tools/R/utils.R\n===================================================================\n--- src/library/tools/R/utils.R\t(Revision 91162)\n+++ src/library/tools/R/utils.R\t(working copy)\n@@ -2730,7 +2730,7 @@\n \n R <-\n function(fun, args = list(), opts = \"--no-save --no-restore\",\n-         env = character(), arch = \"\", drop = TRUE, timeout = 0)\n+         env = character(), arch = \"\", drop = TRUE, clean = TRUE, timeout = 0)\n {\n     stopifnot(is.list(args))\n \n@@ -2746,6 +2746,7 @@\n     ## escape issue if we use backslashes in paths, hence convert to \"/\"\n     tfi <- normalizePath(tempfile(\"runri\"), winslash=\"/\", mustWork=FALSE)\n     tfo <- normalizePath(tempfile(\"runro\"), winslash=\"/\", mustWork=FALSE)\n+    if(clean) on.exit(unlink(c(tfi, tfo)))\n \n     wrk <- c(sprintf(\"x <- readRDS(\\\"%s\\\")\", tfi),\n              \"options(repos = x$repos)\",\n\n\n... I'm not sure if this extra care is worth it, though it is\nquite cheap.\n\nBest regards,\nMartin",
+      "body_snippet": ">>>>> Ivan Krylov \n>>>>>     on Sat, 26 Dec 2026 16:03:13 +0300 writes:\n\n    > Hello R-devel, I needed to check which packages in a large\n    > library could still be loaded and so tried to load them ",
+      "thread_id": "thread-749f9cb6ade5",
+      "thread_depth": 1,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084793.html"
+    },
+    {
+      "id": "msg-3e45fa620141",
+      "message_id": "<9cb5d031-d153-4ec4-9b28-21b561eea095@prodsyse.com>",
+      "from_name": "Spencer Graves",
+      "from_email_hash": "5203a00a66485f2d34e41482790931c4036fce81c75dfe4b9dc5c72db48bef06",
+      "date": "2026-12-26T23:43:12Z",
+      "subject": "[Rd] (dim)names on matrix decompositions?",
+      "subject_clean": "(dim)names on matrix decompositions?",
+      "in_reply_to": null,
+      "references": [],
+      "body_plain": "Hello,\n\n\nWhat do you think should be the most useful dimname policies for matrix decompositions?\n\n\nSome years ago I created fda::Eigen as a wrapper for base::eigen, because I didn't like the way eigen ignored the dimnames of its argument. eigen insists that its argument x be square, and fda::Eigen set dimnames(fda::Eigen(...)$vectors) to dimnames(x), unless names for the eigenvalues was provided via argument \"valuenames'. In the latter case, colnames(x) were ignored.\n\n\nHowever, I do not see an obvious way to code Eigen to allow the output to reconstruct x while retaining both row and column names. Consider the following example:\n\n\n(X <- matrix(1:4, 2, dimnames=list(LETTERS[1:2], letters[3:4])))\n   c d\nA 1 3\nB 2 4\n(eigX <- fda::Eigen(X, valuenames='ev'))\neigen() decomposition\n$values\n        ev1        ev2\n  5.3722813 -0.3722813\n\n$vectors\n          ev1        ev2\nA -0.5657675 -0.9093767\nB -0.8245648  0.4159736\n\n\n> with(eigX, vectors %*% diag(values) %*% solve(vectors))\n   A B\nA 1 3\nB 2 4\n\n\nNote that colnames(X) are c('c', 'd') and are not reproduced with this reconstruction. Without the \"valuenames\" argument, this the current code for fda::Eigen returns names(values) = colnames(x).\n\n\nSimilar considerations apply to potential preservation of names for the other matrix decomposition functions including chol, Matrix::lu, Matrix::Schur, and qr.\n\n\nWhat do you think?\nThanks,\nSpencer Graves",
+      "body_snippet": "Hello,\n\n\nWhat do you think should be the most useful dimname policies for matrix decompositions?\n\n\nSome years ago I created fda::Eigen as a wrapper for base::eigen, because I didn't like the way eigen",
+      "thread_id": "thread-3e45fa620141",
+      "thread_depth": 0,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084794.html"
     }
   ],
   "threads": [
@@ -529,6 +582,29 @@
       "started": "2026-12-21T20:36:24Z",
       "last_reply": "2026-12-21T20:36:24Z",
       "root_message_id": "msg-340da3a14241"
+    },
+    {
+      "id": "thread-749f9cb6ade5",
+      "subject": "Clean up the runr[io]* temp files in tools::R",
+      "message_count": 2,
+      "participants": [
+        "Ivan Krylov",
+        "Martin Maechler"
+      ],
+      "started": "2026-12-26T13:03:13Z",
+      "last_reply": "2026-12-26T19:08:35Z",
+      "root_message_id": "msg-749f9cb6ade5"
+    },
+    {
+      "id": "thread-3e45fa620141",
+      "subject": "(dim)names on matrix decompositions?",
+      "message_count": 1,
+      "participants": [
+        "Spencer Graves"
+      ],
+      "started": "2026-12-26T23:43:12Z",
+      "last_reply": "2026-12-26T23:43:12Z",
+      "root_message_id": "msg-3e45fa620141"
     }
   ]
 }

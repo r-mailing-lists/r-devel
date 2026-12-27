@@ -2245,3 +2245,197 @@ prohibited. If you have received this e-mail in error, please notify the
 sender by replying to this message and delete this e-mail immediately.
 
 
+From kry|ov@r00t @end|ng |rom gm@||@com  Sat Dec 26 14:03:13 2026
+From: kry|ov@r00t @end|ng |rom gm@||@com (Ivan Krylov)
+Date: Sat, 26 Dec 2026 16:03:13 +0300
+Subject: [Rd] Clean up the runr[io]* temp files in tools::R
+Message-ID: <20261226160313.1ccfa3bc@Tarkus>
+
+Hello R-devel,
+
+I needed to check which packages in a large library could still be
+loaded and so tried to load them in separate child processes:
+
+vapply(
+ packages,
+ \(p) tools::R(
+  \(p, l) requireNamespace(p, lib.loc = l, quietly = TRUE),
+  list(p, libraries)
+ ),
+ FALSE
+)
+
+This worked well, but left a lot of files named runr[io]* in the
+session temporary directory. Should tools::R remove them?
+
+Index: src/library/tools/R/utils.R
+===================================================================
+--- src/library/tools/R/utils.R	(revision 91161)
++++ src/library/tools/R/utils.R	(working copy)
+@@ -2746,6 +2746,7 @@
+     ## escape issue if we use backslashes in paths, hence convert to "/"
+     tfi <- normalizePath(tempfile("runri"), winslash="/", mustWork=FALSE)
+     tfo <- normalizePath(tempfile("runro"), winslash="/", mustWork=FALSE)
++    on.exit(unlink(c(tfi,tfo)))
+ 
+     wrk <- c(sprintf("x <- readRDS(\"%s\")", tfi),
+              "options(repos = x$repos)",
+
+Before the patch,
+
+invisible(replicate(100, tools::R(\(){}, list())))
+length(dir(tempdir()))
+
+...would return 200 in a fresh session. After the patch, it's 0. Tested
+with make check-all.
+
+-- 
+Best regards,
+Ivan
+
+
+From m@ech|er @end|ng |rom @t@t@m@th@ethz@ch  Sat Dec 26 20:08:35 2026
+From: m@ech|er @end|ng |rom @t@t@m@th@ethz@ch (Martin Maechler)
+Date: Sat, 26 Dec 2026 20:08:35 +0100
+Subject: [Rd] Clean up the runr[io]* temp files in tools::R
+In-Reply-To: <20261226160313.1ccfa3bc@Tarkus>
+References: <20261226160313.1ccfa3bc@Tarkus>
+Message-ID: <27440.4275.464266.927821@v-lynne.math.ethz.ch>
+
+>>>>> Ivan Krylov 
+>>>>>     on Sat, 26 Dec 2026 16:03:13 +0300 writes:
+
+    > Hello R-devel, I needed to check which packages in a large
+    > library could still be loaded and so tried to load them in
+    > separate child processes:
+
+    > vapply( packages, \(p) tools::R( \(p, l)
+    > requireNamespace(p, lib.loc = l, quietly = TRUE), list(p,
+    > libraries) ), FALSE )
+
+    > This worked well, but left a lot of files named runr[io]*
+    > in the session temporary directory. Should tools::R remove
+    > them?
+
+    > Index: src/library/tools/R/utils.R
+    > ===================================================================
+    > --- src/library/tools/R/utils.R	(revision 91161)
+    > +++ src/library/tools/R/utils.R	(working copy)
+    > @@ -2746,6 +2746,7 @@
+    >      ## escape issue if we use backslashes in paths, hence convert to "/"
+    >      tfi <- normalizePath(tempfile("runri"), winslash="/", mustWork=FALSE)
+    >      tfo <- normalizePath(tempfile("runro"), winslash="/", mustWork=FALSE)
+    > +    on.exit(unlink(c(tfi,tfo)))
+ 
+    > wrk <- c(sprintf("x <- readRDS(\"%s\")", tfi),
+    >          "options(repos = x$repos)",
+
+    > Before the patch,
+
+    > invisible(replicate(100, tools::R(\(){}, list())))
+    > length(dir(tempdir()))
+
+    > ...would return 200 in a fresh session. After the patch, it's 0. Tested
+    > with make check-all.
+
+    > -- 
+    > Best regards,
+    > Ivan
+
+Dear Ivan,
+
+You are right that the "tf"s (temporary file)s should not
+lie around, as  tempfile()   created files should be temporary
+and they will be removed as soon as the R session in which you
+called   tools::R()  is terminated  (I'm sure you know this).
+ 
+The problem in this case is that if this is a long running R
+session, where  tools::R() is called repeatedly, these files will
+stay for the time being.
+
+If we'd want to be sure not to invalidate some current use where
+R() is called repeatedly, and someone would want look at many
+runri / runro file pairs, we should allow to optionally keep the
+current behaviour, with something like
+
+Index: src/library/tools/R/utils.R
+===================================================================
+--- src/library/tools/R/utils.R	(Revision 91162)
++++ src/library/tools/R/utils.R	(working copy)
+@@ -2730,7 +2730,7 @@
+ 
+ R <-
+ function(fun, args = list(), opts = "--no-save --no-restore",
+-         env = character(), arch = "", drop = TRUE, timeout = 0)
++         env = character(), arch = "", drop = TRUE, clean = TRUE, timeout = 0)
+ {
+     stopifnot(is.list(args))
+ 
+@@ -2746,6 +2746,7 @@
+     ## escape issue if we use backslashes in paths, hence convert to "/"
+     tfi <- normalizePath(tempfile("runri"), winslash="/", mustWork=FALSE)
+     tfo <- normalizePath(tempfile("runro"), winslash="/", mustWork=FALSE)
++    if(clean) on.exit(unlink(c(tfi, tfo)))
+ 
+     wrk <- c(sprintf("x <- readRDS(\"%s\")", tfi),
+              "options(repos = x$repos)",
+
+
+... I'm not sure if this extra care is worth it, though it is
+quite cheap.
+
+Best regards,
+Martin
+
+
+From @pencer@gr@ve@ @end|ng |rom prod@y@e@com  Sun Dec 27 00:43:12 2026
+From: @pencer@gr@ve@ @end|ng |rom prod@y@e@com (Spencer Graves)
+Date: Sat, 26 Dec 2026 17:43:12 -0600
+Subject: [Rd] (dim)names on matrix decompositions?
+Message-ID: <9cb5d031-d153-4ec4-9b28-21b561eea095@prodsyse.com>
+
+Hello,
+
+
+What do you think should be the most useful dimname policies for matrix decompositions?
+
+
+Some years ago I created fda::Eigen as a wrapper for base::eigen, because I didn't like the way eigen ignored the dimnames of its argument. eigen insists that its argument x be square, and fda::Eigen set dimnames(fda::Eigen(...)$vectors) to dimnames(x), unless names for the eigenvalues was provided via argument "valuenames'. In the latter case, colnames(x) were ignored.
+
+
+However, I do not see an obvious way to code Eigen to allow the output to reconstruct x while retaining both row and column names. Consider the following example:
+
+
+(X <- matrix(1:4, 2, dimnames=list(LETTERS[1:2], letters[3:4])))
+   c d
+A 1 3
+B 2 4
+(eigX <- fda::Eigen(X, valuenames='ev'))
+eigen() decomposition
+$values
+        ev1        ev2
+  5.3722813 -0.3722813
+
+$vectors
+          ev1        ev2
+A -0.5657675 -0.9093767
+B -0.8245648  0.4159736
+
+
+> with(eigX, vectors %*% diag(values) %*% solve(vectors))
+   A B
+A 1 3
+B 2 4
+
+
+Note that colnames(X) are c('c', 'd') and are not reproduced with this reconstruction. Without the "valuenames" argument, this the current code for fda::Eigen returns names(values) = colnames(x).
+
+
+Similar considerations apply to potential preservation of names for the other matrix decomposition functions including chol, Matrix::lu, Matrix::Schur, and qr.
+
+
+What do you think?
+Thanks,
+Spencer Graves
+
+
