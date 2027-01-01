@@ -1,0 +1,124 @@
+From okumur@ m@iii@g oii okumur@i@b@org  Fri Jan  1 03:27:08 2027
+From: okumur@ m@iii@g oii okumur@i@b@org (okumur@ m@iii@g oii okumur@i@b@org)
+Date: Fri, 1 Jan 2027 11:27:08 +0900
+Subject: [Rd] Tolerance in two-sided exact tests in R
+Message-ID: <A0F6DC5F-7270-4113-9E2B-87B4CFE44D6C@okumuralab.org>
+
+I have found some examples in which the tolerance used to handle ties
+in exact tests is too large.
+
+The following results were obtained with R 4.6.2 on arm64 macOS. The
+comments show the computed and reference p-values, respectively.
+In these examples, the computed p-values are statistically insignificant
+whereas the true p-values are significant at 5% level.
+
+fisher.test(rbind(c(82, 83), c(177, 260)))$p.value
+# 0.05245583, 0.04304007
+
+mantelhaen.test(array(c(15, 20, 41, 26, 10, 9, 26, 13),
+                      c(2, 2, 2)), exact = TRUE)$p.value
+# 0.06251038, 0.04502110
+
+binom.test(1174, 3446, p = 0.325)$p.value
+# 0.05165550, 0.04954640
+
+poisson.test(96, r = 117.3427)$p.value
+# 0.05227540, 0.04714530
+
+The reference values were obtained by comparing probabilities using
+integer or rational arithmetic. In the first example, the table
+rbind(c(60, 105), c(199, 238)) has a slightly larger probability than
+the observed table (relative difference about 6.64e-8), but is
+included because of the tolerance of 1e-7. The 2 x 3 example involves
+the tolerance of 3.45254e-7 on the log scale in fexact.c.
+
+These tolerances are still present in the current R-devel source. Some
+tolerance is certainly needed to avoid missing true ties, but it can
+also lead to substantial overestimation of p-values.
+
+The last three examples were found by GitHub user numero-uno-jpn in
+this discussion: https://github.com/boussoffara/fexact/issues/91
+
+For reference, I have also made Python implementations of Fisher's
+exact test using integer arithmetic:
+https://github.com/okumuralab/fisher-exact-integer
+
+ChatGPT helped me verify the examples and prepare this report.
+
+Best regards,
+Haruhiko Okumura
+
+
+From chrch@ng523 @end|ng |rom gm@||@com  Fri Jan  1 03:41:04 2027
+From: chrch@ng523 @end|ng |rom gm@||@com (Chris Chang)
+Date: Thu, 31 Dec 2026 18:41:04 -0800
+Subject: [Rd] Tolerance in two-sided exact tests in R
+In-Reply-To: <A0F6DC5F-7270-4113-9E2B-87B4CFE44D6C@okumuralab.org>
+References: <A0F6DC5F-7270-4113-9E2B-87B4CFE44D6C@okumuralab.org>
+Message-ID: <CAE0b9YNaKo-EnL-ib5o5Cbd6fRV9xatWvJWeWAS-iFmHG2Y=dg@mail.gmail.com>
+
+fyi, as an additional comparison point, I have posted high-precision
+(including double-double arithmetic for very precise near-tie handling),
+high-speed implementations of the binomial and Fisher's exact tests to
+https://cran.r-project.org/package=exactr .  This passes the R and scipy
+tests I found.  The next release (development version at
+https://github.com/chrchang/stats ) has also went through Opus 5.5 review,
+and includes a new hypergeometric cdf implementation which handles very
+large arguments accurately in low constant time.
+
+--Chris
+
+On Thu, Dec 31, 2026 at 6:27?PM <okumura at okumuralab.org> wrote:
+
+> I have found some examples in which the tolerance used to handle ties
+> in exact tests is too large.
+>
+> The following results were obtained with R 4.6.2 on arm64 macOS. The
+> comments show the computed and reference p-values, respectively.
+> In these examples, the computed p-values are statistically insignificant
+> whereas the true p-values are significant at 5% level.
+>
+> fisher.test(rbind(c(82, 83), c(177, 260)))$p.value
+> # 0.05245583, 0.04304007
+>
+> mantelhaen.test(array(c(15, 20, 41, 26, 10, 9, 26, 13),
+>                       c(2, 2, 2)), exact = TRUE)$p.value
+> # 0.06251038, 0.04502110
+>
+> binom.test(1174, 3446, p = 0.325)$p.value
+> # 0.05165550, 0.04954640
+>
+> poisson.test(96, r = 117.3427)$p.value
+> # 0.05227540, 0.04714530
+>
+> The reference values were obtained by comparing probabilities using
+> integer or rational arithmetic. In the first example, the table
+> rbind(c(60, 105), c(199, 238)) has a slightly larger probability than
+> the observed table (relative difference about 6.64e-8), but is
+> included because of the tolerance of 1e-7. The 2 x 3 example involves
+> the tolerance of 3.45254e-7 on the log scale in fexact.c.
+>
+> These tolerances are still present in the current R-devel source. Some
+> tolerance is certainly needed to avoid missing true ties, but it can
+> also lead to substantial overestimation of p-values.
+>
+> The last three examples were found by GitHub user numero-uno-jpn in
+> this discussion: https://github.com/boussoffara/fexact/issues/91
+>
+> For reference, I have also made Python implementations of Fisher's
+> exact test using integer arithmetic:
+> https://github.com/okumuralab/fisher-exact-integer
+>
+> ChatGPT helped me verify the examples and prepare this report.
+>
+> Best regards,
+> Haruhiko Okumura
+>
+> ______________________________________________
+> R-devel at r-project.org mailing list
+> https://stat.ethz.ch/mailman/listinfo/r-devel
+>
+
+	[[alternative HTML version deleted]]
+
+

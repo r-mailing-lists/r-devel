@@ -556,6 +556,42 @@
       "thread_depth": 3,
       "month": "2026-12",
       "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084796.html"
+    },
+    {
+      "id": "msg-f0df7bb5b861",
+      "message_id": "<33491C87-24DE-41FB-A38B-E5C37DFD3F75@okumuralab.org>",
+      "from_name": "okumur@ m@iii@g oii okumur@i@b@org",
+      "from_email_hash": "cdfef10a540508d5ff36234621b0c6b430e25bb8e21a6e30fd5676b16367b9fc",
+      "date": "2026-12-31T06:38:03Z",
+      "subject": "[Rd] binom.test() gives an incorrect p-value when the opposite tail is empty",
+      "subject_clean": "binom.test() gives an incorrect p-value when the opposite tail is empty",
+      "in_reply_to": null,
+      "references": [],
+      "body_plain": "I found a problem in the new bisection code in binom.test() in R-devel.\n\nbinom.test(4, 1234, p = 1/1024,\n           two.sided.method = \"minlike\")$p.value\n\nThe result is 0.3336267000081549, but the correct result is 0.0341345060718523:\n\npbinom(3, 1234, 1/1024, lower.tail = FALSE)\n\nR 4.6.2 gives the correct result. I reproduced the problem by sourcing the current trunk file src/library/stats/R/binom.test.R (last changed in r90177) into a separate environment under R 4.6.2 on arm64 macOS.\nThe problem seems to be that the bisection cannot return an empty opposite tail. In this example, the probability of zero successes, about 0.29949, is incorrectly included in the p-value.\nChanging the initial bounds in .binom_test_two_sided_pval_minlike() as follows seems to fix the problem:\n\n- lo <- 0L; hi <- mode\n+ lo <- -1L; hi <- mode\n\n- lo <- mode; hi <- n\n+ lo <- mode; hi <- n + 1\n\nWith these changes, I checked 2047 cases against the enumeration method and found agreement within numerical tolerance.\n\nThis problem and the proposed fix were found with the help of ChatGPT.\n\nBest regards,\nHaruhiko Okumura",
+      "body_snippet": "I found a problem in the new bisection code in binom.test() in R-devel.\n\nbinom.test(4, 1234, p = 1/1024,\n           two.sided.method = \"minlike\")$p.value\n\nThe result is 0.3336267000081549, but the cor",
+      "thread_id": "thread-f0df7bb5b861",
+      "thread_depth": 0,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2026-December/084797.html"
+    },
+    {
+      "id": "msg-15207f2ed480",
+      "message_id": "<CAE0b9YNaKo-EnL-ib5o5Cbd6fRV9xatWvJWeWAS-iFmHG2Y=dg@mail.gmail.com>",
+      "from_name": "Chris Chang",
+      "from_email_hash": "0ff59db69d4207b6c48a2ca5449aafa71892584d63ce5c04be4ea33debdd9f22",
+      "date": "2027-01-01T02:41:04Z",
+      "subject": "[Rd] Tolerance in two-sided exact tests in R",
+      "subject_clean": "Tolerance in two-sided exact tests in R",
+      "in_reply_to": "<A0F6DC5F-7270-4113-9E2B-87B4CFE44D6C@okumuralab.org>",
+      "references": [
+        "<A0F6DC5F-7270-4113-9E2B-87B4CFE44D6C@okumuralab.org>"
+      ],
+      "body_plain": "fyi, as an additional comparison point, I have posted high-precision\n(including double-double arithmetic for very precise near-tie handling),\nhigh-speed implementations of the binomial and Fisher's exact tests to\nhttps://cran.r-project.org/package=exactr .  This passes the R and scipy\ntests I found.  The next release (development version at\nhttps://github.com/chrchang/stats ) has also went through Opus 5.5 review,\nand includes a new hypergeometric cdf implementation which handles very\nlarge arguments accurately in low constant time.\n\n--Chris\n\nOn Thu, Dec 31, 2026 at 6:27?PM <okumura at okumuralab.org> wrote:\n\n> I have found some examples in which the tolerance used to handle ties\n> in exact tests is too large.\n>\n> The following results were obtained with R 4.6.2 on arm64 macOS. The\n> comments show the computed and reference p-values, respectively.\n> In these examples, the computed p-values are statistically insignificant\n> whereas the true p-values are significant at 5% level.\n>\n> fisher.test(rbind(c(82, 83), c(177, 260)))$p.value\n> # 0.05245583, 0.04304007\n>\n> mantelhaen.test(array(c(15, 20, 41, 26, 10, 9, 26, 13),\n>                       c(2, 2, 2)), exact = TRUE)$p.value\n> # 0.06251038, 0.04502110\n>\n> binom.test(1174, 3446, p = 0.325)$p.value\n> # 0.05165550, 0.04954640\n>\n> poisson.test(96, r = 117.3427)$p.value\n> # 0.05227540, 0.04714530\n>\n> The reference values were obtained by comparing probabilities using\n> integer or rational arithmetic. In the first example, the table\n> rbind(c(60, 105), c(199, 238)) has a slightly larger probability than\n> the observed table (relative difference about 6.64e-8), but is\n> included because of the tolerance of 1e-7. The 2 x 3 example involves\n> the tolerance of 3.45254e-7 on the log scale in fexact.c.\n>\n> These tolerances are still present in the current R-devel source. Some\n> tolerance is certainly needed to avoid missing true ties, but it can\n> also lead to substantial overestimation of p-values.\n>\n> The last three examples were found by GitHub user numero-uno-jpn in\n> this discussion: https://github.com/boussoffara/fexact/issues/91\n>\n> For reference, I have also made Python implementations of Fisher's\n> exact test using integer arithmetic:\n> https://github.com/okumuralab/fisher-exact-integer\n>\n> ChatGPT helped me verify the examples and prepare this report.\n>\n> Best regards,\n> Haruhiko Okumura\n>\n> ______________________________________________\n> R-devel at r-project.org mailing list\n> https://stat.ethz.ch/mailman/listinfo/r-devel\n>\n\n\t[[alternative HTML version deleted]]",
+      "body_snippet": "fyi, as an additional comparison point, I have posted high-precision\n(including double-double arithmetic for very precise near-tie handling),\nhigh-speed implementations of the binomial and Fisher's ex",
+      "thread_id": "thread-15207f2ed480",
+      "thread_depth": 0,
+      "month": "2026-12",
+      "source_url": "https://stat.ethz.ch/pipermail/r-devel/2027-January/084799.html"
     }
   ],
   "threads": [
@@ -647,6 +683,28 @@
       "started": "2026-12-26T23:43:12Z",
       "last_reply": "2026-12-26T23:43:12Z",
       "root_message_id": "msg-3e45fa620141"
+    },
+    {
+      "id": "thread-f0df7bb5b861",
+      "subject": "binom.test() gives an incorrect p-value when the opposite tail is empty",
+      "message_count": 1,
+      "participants": [
+        "okumur@ m@iii@g oii okumur@i@b@org"
+      ],
+      "started": "2026-12-31T06:38:03Z",
+      "last_reply": "2026-12-31T06:38:03Z",
+      "root_message_id": "msg-f0df7bb5b861"
+    },
+    {
+      "id": "thread-15207f2ed480",
+      "subject": "Tolerance in two-sided exact tests in R",
+      "message_count": 1,
+      "participants": [
+        "Chris Chang"
+      ],
+      "started": "2027-01-01T02:41:04Z",
+      "last_reply": "2027-01-01T02:41:04Z",
+      "root_message_id": "msg-15207f2ed480"
     }
   ]
 }

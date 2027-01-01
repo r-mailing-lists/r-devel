@@ -2507,3 +2507,37 @@ Best
 > useful for post-crash debugging...
 
 
+From okumur@ m@iii@g oii okumur@i@b@org  Thu Dec 31 07:38:03 2026
+From: okumur@ m@iii@g oii okumur@i@b@org (okumur@ m@iii@g oii okumur@i@b@org)
+Date: Thu, 31 Dec 2026 15:38:03 +0900
+Subject: [Rd] binom.test() gives an incorrect p-value when the opposite tail
+ is empty
+Message-ID: <33491C87-24DE-41FB-A38B-E5C37DFD3F75@okumuralab.org>
+
+I found a problem in the new bisection code in binom.test() in R-devel.
+
+binom.test(4, 1234, p = 1/1024,
+           two.sided.method = "minlike")$p.value
+
+The result is 0.3336267000081549, but the correct result is 0.0341345060718523:
+
+pbinom(3, 1234, 1/1024, lower.tail = FALSE)
+
+R 4.6.2 gives the correct result. I reproduced the problem by sourcing the current trunk file src/library/stats/R/binom.test.R (last changed in r90177) into a separate environment under R 4.6.2 on arm64 macOS.
+The problem seems to be that the bisection cannot return an empty opposite tail. In this example, the probability of zero successes, about 0.29949, is incorrectly included in the p-value.
+Changing the initial bounds in .binom_test_two_sided_pval_minlike() as follows seems to fix the problem:
+
+- lo <- 0L; hi <- mode
++ lo <- -1L; hi <- mode
+
+- lo <- mode; hi <- n
++ lo <- mode; hi <- n + 1
+
+With these changes, I checked 2047 cases against the enumeration method and found agreement within numerical tolerance.
+
+This problem and the proposed fix were found with the help of ChatGPT.
+
+Best regards,
+Haruhiko Okumura
+
+
